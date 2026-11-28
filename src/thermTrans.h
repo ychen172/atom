@@ -11,7 +11,7 @@
 class CanteraGas
 {
 public:
-    CanteraGas(const std::string& mechanismFile, const std::string& phaseID);
+    CanteraGas(const std::string& mechanismFile, const std::string& phaseID="");
     void setTPY(double T, double P, const std::vector<double>& Y);
     void equiHP();
     std::vector<double> getTP() const;

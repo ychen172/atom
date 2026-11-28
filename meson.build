@@ -26,3 +26,15 @@ py.extension_module('_atom',
 
 # install the pure python header
 py.install_sources('python/atom/__init__.py', subdir: 'atom')
+
+# unit tests
+gtest_dep = dependency('gtest', main: true, required: false)
+if gtest_dep.found()
+    test_exe = executable('atom_tests',
+                          'tests/cpp/test_thermTrans.cpp',
+                          include_directories: inc,
+                          link_with: atom_core,
+                          dependencies: [cantera_dep, gtest_dep],
+                          build_by_default: false)
+    test('atom unit tests', test_exe, protocol: 'gtest')
+endif
