@@ -1,0 +1,15 @@
+name: atom
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - cantera=3.0
+  - coolprop=6.7
+  - numpy=1.26
+  - scipy
+  - numba
+  - matplotlib
+  - pip
+  # development
+  - pytest
+  - ruff

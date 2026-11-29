@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]            # Tool to temporarily install for building this package
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atom"
+version = "0.1.0"
+description = "Surrogate atomization model for swirl-induced chemically nonuniform combustion process"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "cantera>=3.0",
+    "numpy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+plot = ["matplotlib"]           # python -m pip install -e ".[dev,plot]" -> additional installation
+
+[tool.setuptools.packages.find]
+where = ["src"]                 # where for setup tool to find __init__.py for installation
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+addopts = ["--import-mode=importlib"] # Resolve library through import from environment
+
+[tool.ruff]
+line-length = 100 #format
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "UP"]
+ignore = ["N803", "N806"]  # allow physics symbols (T, P, Re, X_fuel) in args and locals
