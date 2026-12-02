@@ -1,5 +1,5 @@
 import pytest
-from atom.cool_prop_liquid import LiquidProps,SaturaProps,CoolPropLiquid
+from atom.cool_prop_liquid import CoolPropLiquid
 
 FLUID = 'n-Dodecane'
 P = 2e5
