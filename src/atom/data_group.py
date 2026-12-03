@@ -3,8 +3,9 @@
 from dataclasses import dataclass
 
 @dataclass(frozen=True)
-class LiquidProps:
+class LiquidState:
     """Liquid properties at TP, SI"""
+    T: float #[K] at what temperature is liquid state defined
     rho: float #[kg/m3]
     cp: float #[J/kg/K]
     h: float #[J/kg] specific enthalpy
@@ -13,8 +14,9 @@ class LiquidProps:
     mu: float #[Pa*s] dynamic viscosity
 
 @dataclass(frozen=True)
-class SaturaProps:
+class SaturaState:
     """Liquid saturation state properties at T, SI"""
-    P: float #[Pa] surface vapor saturation partial pressure [Q1 quantity]
-    h: float #[J/kg] surface vapor specific enthalpy [Q1 quantity]
+    T: float #[K] at what temperature is the saturation state defined
+    P_vap: float #[Pa] surface vapor saturation partial pressure [Q1 quantity]
+    h_vap: float #[J/kg] surface vapor specific enthalpy [Q1 quantity]
     sig: float #[N/m] surface tension at saturation state [Q0 or Q1 does not matter]

@@ -9,7 +9,12 @@ TEMPS = [500.0]
 @pytest.fixture(scope='module')
 def cpl():
     return CoolPropLiquid(FLUID,P)
-    
+
+@pytest.mark.parametrize('T', TEMPS)
+def test_liquid_T(T,cpl):
+    liquid_state = cpl.liquid_update(T)
+    assert liquid_state.T == pytest.approx(500.0, rel=1e-12) #Reference at 500K
+
 @pytest.mark.parametrize('T', TEMPS)
 def test_liquid_rho(T,cpl):
     liquid_state = cpl.liquid_update(T)
@@ -41,14 +46,19 @@ def test_liquid_mu(T,cpl):
     assert liquid_state.mu == pytest.approx(0.00018007502240124294, rel=1e-6) #Reference at 500K
 
 @pytest.mark.parametrize('T', TEMPS)
+def test_saturation_T(T,cpl):
+    satura_state = cpl.satura_update(T)
+    assert satura_state.T == pytest.approx(500.0, rel=1e-12) #Reference at 500K
+
+@pytest.mark.parametrize('T', TEMPS)
 def test_saturation_P(T,cpl):
     satura_state = cpl.satura_update(T)
-    assert satura_state.P == pytest.approx(129424.16614582713, rel=1e-6) #Reference at 500K
+    assert satura_state.P_vap == pytest.approx(129424.16614582713, rel=1e-6) #Reference at 500K
 
 @pytest.mark.parametrize('T', TEMPS)
 def test_saturation_h(T,cpl):
     satura_state = cpl.satura_update(T)
-    assert satura_state.h == pytest.approx(280954.82007799484, rel=1e-6) #Reference at 500K
+    assert satura_state.h_vap == pytest.approx(280954.82007799484, rel=1e-6) #Reference at 500K
 
 @pytest.mark.parametrize('T', TEMPS)
 def test_saturation_sig(T,cpl):

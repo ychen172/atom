@@ -1,7 +1,7 @@
 """coolprop abstract state wrapper supplying liquid and saturation phase data"""
 
 import CoolProp as cpr
-from atom.data_group import LiquidProps, SaturaProps
+from atom.data_group import LiquidState, SaturaState
 
 class CoolPropLiquid:
     """
@@ -38,7 +38,7 @@ class CoolPropLiquid:
         # check to make sure droplet is still liquid phase
         if self.liq.phase() != cpr.iphase_liquid:
             raise ValueError(f'T={T} K P={self.P} Pa -> phase: {self.liq.phase()}')
-        return LiquidProps(rho=self.liq.rhomass(),cp=self.liq.cpmass(),h=self.liq.hmass(),drho_dT=self.liq.first_partial_deriv(cpr.iDmass, cpr.iT, cpr.iP),k=self.liq.conductivity(),mu=self.liq.viscosity())
+        return LiquidState(T=T,rho=self.liq.rhomass(),cp=self.liq.cpmass(),h=self.liq.hmass(),drho_dT=self.liq.first_partial_deriv(cpr.iDmass, cpr.iT, cpr.iP),k=self.liq.conductivity(),mu=self.liq.viscosity())
 
     def satura_update(self, T):
         """
@@ -46,4 +46,4 @@ class CoolPropLiquid:
             T: float: K: droplet surface temperature
         """
         self.liq.update(cpr.QT_INPUTS, 1.0, T) #Droplet saturation state
-        return SaturaProps(P=self.liq.p(),h=self.liq.hmass(),sig=self.liq.surface_tension())
+        return SaturaState(T=T,P_vap=self.liq.p(),h_vap=self.liq.hmass(),sig=self.liq.surface_tension())
