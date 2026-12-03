@@ -20,8 +20,6 @@ class CanteraGas:
     #### Class settings
     TRANSPORT_MODEL = 'mixture-averaged'
     THERMO = 'ideal-gas'
-    TREF = 298.15
-    PREF = 101325.0
 
     #### Construct simplified cantera gas solution
     def __init__(self,reac_mech,X_pure_fuel,X_pure_oxid):
@@ -32,14 +30,14 @@ class CanteraGas:
         """
         #### Extract nontrivial species
         gas = ct.Solution(reac_mech)
-        gas.TPX = self.TREF , self.PREF , X_pure_fuel
+        gas.X = X_pure_fuel
         Y_pure_fuel = gas.Y
         # Ensure single component fuel
         if np.count_nonzero(Y_pure_fuel) != 1:
             raise ValueError('X_pure_fuel must be a single component fuel in the current model')
         fuel_spe_str = gas.species_names[np.flatnonzero(Y_pure_fuel)[0]] #[str] fuel component name
         # Get oxidizer composition
-        gas.TPX = self.TREF , self.PREF , X_pure_oxid
+        gas.X = X_pure_oxid
         Y_pure_oxid = gas.Y
         # Get nontrivial components
         idx_nontrivial_spe = np.nonzero(Y_pure_fuel+Y_pure_oxid)[0]
@@ -48,8 +46,8 @@ class CanteraGas:
         self.gas = ct.Solution(thermo=self.THERMO, transport_model=self.TRANSPORT_MODEL, species=species_reduced)
         self.Y_pure_fuel = Y_pure_fuel[idx_nontrivial_spe]
         self.Y_pure_oxid = Y_pure_oxid[idx_nontrivial_spe]
-        self.gas.TPY = self.TREF, self.PREF, self.Y_pure_fuel
+        self.gas.Y = self.Y_pure_fuel
         self.MW_pure_fuel = self.gas.mean_molecular_weight
-        self.gas.TPY = self.TREF, self.PREF, self.Y_pure_oxid
+        self.gas.Y = self.Y_pure_oxid
         self.MW_pure_oxid = self.gas.mean_molecular_weight
         self.idx_pure_fuel_comp = self.gas.species_index(fuel_spe_str) #Index of the single fuel component used to extract diffusivity
