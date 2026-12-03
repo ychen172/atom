@@ -20,3 +20,34 @@ class SaturaState:
     P_vap: float #[Pa] surface vapor saturation partial pressure [Q1 quantity]
     h_vap: float #[J/kg] surface vapor specific enthalpy [Q1 quantity]
     sig: float #[N/m] surface tension at saturation state [Q0 or Q1 does not matter]
+
+@dataclass(frozen=True)
+class FlowState:
+    """Flow or far-field state at a location"""
+    T: float #[K] far-field gas temperature
+    P: float #[Pa] far-field gas pressure (uniform at the current location)
+    Xi_vap: float #Mass fraction or mixture fraction of vapor in the far field
+
+@dataclass(frozen=True)
+class FilmState:
+    """
+    Film state between liquid surface and far field
+        - Also contain derived surface/vapor state that need information about far field
+    """
+    # Requested weighting
+    frac_from_surf: float #Fraction from the surface to inf to define average film state
+    # Derived surface properties
+    Xi_vap_surf: float #vapor mass fraction at the surface
+    # Film properties
+    T: float #[K] film temperature
+    Xi_vap: float #Mass fraction of vapor at the average film
+    B_M: float #Mass transfer number across the film
+    mu: float #[Pa*s] Dynamic viscosity
+    rho: float #[kg/m3]
+    k: float #[W/m/K] thermal conductivity
+    cp: float #[J/kg/K] average film specific heat
+    D: float #[m2/s] diffusivity by mass fraction gradient
+    Pr: float # Film Prandtl number
+    Sc: float # Film Schmidt number
+    # Vapor-only properties
+    cp_vap: float #[J/kg/K] Vapor average cp value across the film for heat transfer calculation
