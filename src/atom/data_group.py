@@ -6,6 +6,7 @@ from dataclasses import dataclass
 class LiquidState:
     """Liquid properties at TP, SI"""
     T: float #[K] at what temperature is liquid state defined
+    P: float #[Pa] at what pressure is the liquid state defined
     rho: float #[kg/m3]
     cp: float #[J/kg/K]
     h: float #[J/kg] specific enthalpy
