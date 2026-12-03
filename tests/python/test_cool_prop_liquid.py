@@ -5,6 +5,7 @@ FLUID = 'n-Dodecane'
 P = 2e5
 P_ABOVE_SUPCRI = 3e6
 TEMPS = [500.0]
+T_ABOVE_BOILING = 530.0
 
 @pytest.fixture(scope='module')
 def cpl():
@@ -14,11 +15,6 @@ def cpl():
 def test_liquid_T(T,cpl):
     liquid_state = cpl.liquid_update(T,P)
     assert liquid_state.T == pytest.approx(500.0, rel=1e-12) #Reference at 500K
-
-@pytest.mark.parametrize('T', TEMPS)
-def test_liquid_P(T,cpl):
-    liquid_state = cpl.liquid_update(T,P)
-    assert liquid_state.P == pytest.approx(P, rel=1e-12) #Reference at 500K
 
 @pytest.mark.parametrize('T', TEMPS)
 def test_liquid_rho(T,cpl):
@@ -51,17 +47,17 @@ def test_liquid_mu(T,cpl):
     assert liquid_state.mu == pytest.approx(0.00018007502240124294, rel=1e-6) #Reference at 500K
 
 @pytest.mark.parametrize('T', TEMPS)
-def test_saturation_T(T,cpl):
+def test_saturation_T_surf(T,cpl):
     satura_state = cpl.satura_update(T)
-    assert satura_state.T == pytest.approx(500.0, rel=1e-12) #Reference at 500K
+    assert satura_state.T_surf == pytest.approx(500.0, rel=1e-12) #Reference at 500K
 
 @pytest.mark.parametrize('T', TEMPS)
-def test_saturation_P(T,cpl):
+def test_saturation_P_vap(T,cpl):
     satura_state = cpl.satura_update(T)
     assert satura_state.P_vap == pytest.approx(129424.16614582713, rel=1e-6) #Reference at 500K
 
 @pytest.mark.parametrize('T', TEMPS)
-def test_saturation_h(T,cpl):
+def test_saturation_h_vap(T,cpl):
     satura_state = cpl.satura_update(T)
     assert satura_state.h_vap == pytest.approx(280954.82007799484, rel=1e-6) #Reference at 500K
 
@@ -72,7 +68,7 @@ def test_saturation_sig(T,cpl):
 
 def test_liquid_is_vapor_raises(cpl):
     with pytest.raises(ValueError):
-        cpl.liquid_update(1500.0,P)
+        cpl.liquid_update(T_ABOVE_BOILING,P)
 
 def test_pressure_above_supercritical_raises(cpl):
     with pytest.raises(ValueError):
