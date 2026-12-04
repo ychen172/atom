@@ -1,9 +1,16 @@
 from dataclasses import asdict
 
+import CoolProp as cpr
 import pytest
+from pathlib import Path
 from atom.cool_prop_liquid import CoolPropLiquid
+from atom.cantera_gas import CanteraGas
+from atom.constants import T_H_DATUM, P_H_DATUM
 
 FLUID = 'n-Dodecane'
+FLUID_CTG = 'NC12H26:1' #Molar
+AIR_CTG = 'O2:1,N2:3.76' #Molar
+MECH_CTG = str(Path(__file__).parent/'reac_mech'/'TOT_HT_NOX_413_14922_wTrans.yaml')
 T, P = 500.0, 2e5
 T_ABOVE_BOILING, P_ABOVE_SUPCRI = 530.0, 3e6
 
@@ -68,3 +75,49 @@ def test_liquid_is_vapor_raises(cpl):
 def test_pressure_above_supercritical_raises(cpl):
     with pytest.raises(ValueError, match='supercritical'):
         cpl.liquid_update(T,P_ABOVE_SUPCRI)
+
+# Test common h and s datum with cantera
+@pytest.fixture(scope='module')
+def ctg():
+    return CanteraGas(MECH_CTG,FLUID_CTG,AIR_CTG)
+
+@pytest.fixture(scope='module')
+def cpl_datum(ctg):
+    yield CoolPropLiquid.construct_with_ctg_datum(FLUID,ctg)
+    # Return the constructed cpl but pass here so that after all the cpl_datum's tests, original class datum can be reset
+    cpr.CoolProp.set_reference_state(FLUID,'DEF')
+
+def test_datum_h_matches_ctg(cpl_datum, ctg):
+    """
+    Test that the reset of datum enthalpy really make datum point enthalpy same between ctg and cpl
+    """
+    cpl_datum.liq.update(cpr.PT_INPUTS, P_H_DATUM, T_H_DATUM)
+    ctg.gas.TPY = T_H_DATUM, P_H_DATUM, ctg.Y_pure_fuel
+    assert cpl_datum.liq.hmass() == pytest.approx(ctg.gas.enthalpy_mass, rel=1e-4) # Large difference primarily due to molar weight assumption and also due to equation of state from density to P is different
+
+def test_datum_h_s_molar_exact(cpl_datum, ctg):
+    """
+    Test that at the exact state the datum was set with (T, molar density), molar h and s are the same between ctg and cpl
+    """
+    ctg.gas.TPY = T_H_DATUM, P_H_DATUM, ctg.Y_pure_fuel
+    cpl_datum.liq.update(cpr.DmolarT_INPUTS, ctg.gas.density_mole*1e3, T_H_DATUM) # kmol/m3 -> mol/m3
+    assert cpl_datum.liq.hmolar() == pytest.approx(ctg.gas.enthalpy_mole/1e3, rel=1e-12) # J/kmol -> J/mol
+    assert cpl_datum.liq.smolar() == pytest.approx(ctg.gas.entropy_mole/1e3, rel=1e-12) # J/kmol/K -> J/mol/K
+
+def test_datum_only_shifts_h(cpl_datum):
+    """
+    Test compare to previous state, a datum shift only shift h properties while others are unchanged.
+    """
+    liquid_state = cpl_datum.liquid_update(T,P)
+    satura_state = cpl_datum.satura_update(T)
+    h_shift = satura_state.h_vap - SATURA_REF['h_vap']
+    assert asdict(liquid_state) == pytest.approx(LIQUID_REF | {'h': LIQUID_REF['h'] + h_shift}, rel=1e-6) #Except for h shifting, other properties stay unchanged
+    assert asdict(satura_state) == pytest.approx(SATURA_REF | {'h_vap': SATURA_REF['h_vap'] + h_shift}, rel=1e-6) # the | only swap out one attribute
+
+def test_datum_not_gas_raises(cpl_datum, ctg, monkeypatch):
+    """
+    Test that if a liquid datum phase is selected for datum matching, the constructor correctly error out.
+    """
+    monkeypatch.setattr('atom.cool_prop_liquid.P_H_DATUM', 101325.) #Temporarily change the P_H_DATUM cool_prop_liquid see for this scope, and return back to old value when this test is over
+    with pytest.raises(ValueError, match='phase'):
+        CoolPropLiquid.construct_with_ctg_datum(FLUID,ctg)
