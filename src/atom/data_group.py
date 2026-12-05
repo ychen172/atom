@@ -86,4 +86,5 @@ class TransferState:
     """
     mdot_vs_out: float #[kg/s] vapour leaving the surface
     Qdot_s_in: float #[W] heat conducted into the surface
+    Hdot_s_net_in: float #[W] net heat transfer into the surface, combining both vapor out and heat conduction effects above
     B_T: float # heat transfer number, exp(mdot_out_vs*cpv/(2*pi*kg*rs*Nu))-1

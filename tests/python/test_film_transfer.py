@@ -7,18 +7,22 @@ from dataclasses import asdict
 #Reference results
 TRANSFER_STATE_BM7_BASE = {'mdot_vs_out':313.57239700371866,
                            'Qdot_s_in':45.94467355365845,
+                           'Hdot_s_net_in':-894.7725174574975,
                            'B_T':4094.999999999997}
 
 TRANSFER_STATE_BM0_BASE = {'mdot_vs_out':0.,
                            'Qdot_s_in':22619.46710584651,
+                           'Hdot_s_net_in':22619.46710584651,
                            'B_T':0.}
 
 TRANSFER_STATE_BM7_SPALDING = {'mdot_vs_out':749.633673677491,
                                'Qdot_s_in':76.47752755582614,
+                               'Hdot_s_net_in':-2172.4234934766464,
                                'B_T':5881.207441992283}
 
 TRANSFER_STATE_BM0_SPALDING = {'mdot_vs_out':0.,
                                'Qdot_s_in':51819.86219285893,
+                               'Hdot_s_net_in':51819.86219285893,
                                'B_T':0.}
 
 #Test conditions
@@ -77,7 +81,7 @@ FLOW_STATE = FlowState(T=700.,
 
 SATURA_STATE = SaturaState(T_surf=400.,
                            P_vap=None,
-                           h_vap=None,
+                           h_vap=3.,
                            sig=None)
 
 @pytest.fixture(scope='module')

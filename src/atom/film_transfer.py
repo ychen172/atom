@@ -41,7 +41,9 @@ class FilmTransferBase:
         else:
             B_T = mh.expm1((mdot_vs_out * film_state_1_3.cp_vap) / (2*mh.pi*film_state_1_3.k * droplet_state.r_s * Nu))
             Qdot_s_in = (mdot_vs_out * film_state_1_3.cp_vap * (flow_state.T - satura_state.T_surf))/B_T
-        return TransferState(mdot_vs_out=mdot_vs_out, Qdot_s_in=Qdot_s_in, B_T=B_T)
+        #### Compute also the net heat transfer in, not just the conduction part
+        Hdot_s_net_in = Qdot_s_in - mdot_vs_out*satura_state.h_vap # [J/s] net surface heat transfer in
+        return TransferState(mdot_vs_out=mdot_vs_out, Qdot_s_in=Qdot_s_in, Hdot_s_net_in=Hdot_s_net_in, B_T=B_T)
 
     def film_transfer(self, droplet_state: DropletState, flow_state: FlowState, satura_state: SaturaState, film_state_1_3: FilmState) -> TransferState:
         """
