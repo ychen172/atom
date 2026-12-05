@@ -27,6 +27,9 @@ class FlowState:
     T: float #[K] far-field gas temperature
     P: float #[Pa] far-field gas pressure (uniform at the current location)
     Xi_vap: float #Mass fraction or mixture fraction of vapor in the far field
+    u: float #[m/s] local flow velocity in x
+    v: float #[m/s] ... in y
+    w: float #[m/s] ... in z
 
 @dataclass(frozen=True)
 class FilmState:
@@ -51,3 +54,23 @@ class FilmState:
     Sc: float # Film Schmidt number
     # Vapor-only properties
     cp_vap: float #[J/kg/K] Vapor average cp value across the film for heat transfer calculation
+
+@dataclass(frozen=True)
+class DropletState:
+    """
+    State containing droplet information derive from the solution state
+        - contain geometry, mass, and thermal properties
+    """
+    r_s: float #[m] droplet surface radius
+    u: float #[m/s] local droplet velocity in x
+    v: float #[m/s] ... in y
+    w: float #[m/s] ... in z
+
+@dataclass(frozen=True)
+class TransferState:
+    """
+    State containing transfer mass and heat flow rates by the film
+    """
+    mdot_vs_out: float #[kg/s] vapour leaving the surface
+    Qdot_s_in: float #[W] heat conducted into the surface
+    B_T: float # heat transfer number, exp(mdot_out_vs*cpv/(2*pi*kg*rs*Nu))-1

@@ -35,7 +35,7 @@ def flc(ctg):
 
 @pytest.fixture(scope='module')
 def flow_state():
-    flow_state = FlowState(T=700.0, P=2e5, Xi_vap=0.0)
+    flow_state = FlowState(T=700.0, P=2e5, Xi_vap=0.0, u=None, v=None, w=None)
     return flow_state
 
 @pytest.fixture(scope='module')
