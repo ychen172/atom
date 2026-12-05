@@ -70,14 +70,14 @@ class DropletState:
     w: float #[m/s] ... in z
 
     @classmethod
-    def construct_from_mass(cls, m_tot: float, T_lst, rho_lst, mass_frac_lst, u:float, v: float, w: float):
+    def construct_from_mass(cls, m_tot: float, T_lst, liquid_state_lst, mass_frac_lst, u:float, v: float, w: float):
         """
         Construct the state directly from mass of droplet and shell density
-            T_lst, rho_lst, mass_frac_lst: ordered from the innermost to the outermost layer
+            T_lst, liquid_state_lst, mass_frac_lst: ordered from the innermost to the outermost layer
         """
-        if not (len(T_lst) == len(rho_lst) == len(mass_frac_lst)):
-            raise ValueError('T_lst, rho_lst, and mass_frac_lst need to have matching dimension')
-        r_s = ((3/(4*mh.pi))*sum((m_tot * mass_frac_cur)/rho_lst_cur for (mass_frac_cur,rho_lst_cur) in zip(mass_frac_lst,rho_lst)))**(1/3)
+        if not (len(T_lst) == len(liquid_state_lst) == len(mass_frac_lst)):
+            raise ValueError('T_lst, liquid_state_lst, and mass_frac_lst need to have matching dimension')
+        r_s = ((3/(4*mh.pi))*sum((m_tot * mass_frac_cur)/liquid_state_cur.rho for (mass_frac_cur,liquid_state_cur) in zip(mass_frac_lst,liquid_state_lst)))**(1/3)
         return cls(r_s=r_s, m_tot=m_tot, T_lst=tuple(T_lst), u=u, v=v, w=w)
 
 @dataclass(frozen=True)
