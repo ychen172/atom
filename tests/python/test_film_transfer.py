@@ -53,17 +53,23 @@ FILM_STATE_BM0 = FilmState(frac_from_surf=1/3,
 DROPLET_STATE = DropletState(r_s=3.,
                              u=1.,
                              v=2.,
-                             w=3.)
+                             w=3.,
+                             m_tot=None,
+                             T_lst=None)
 
 DROPLET_STATE_ZERO_SLIP = DropletState(r_s=3.,
                                        u=2.,
                                        v=3.,
-                                       w=5.)
+                                       w=5.,
+                                       m_tot=None,
+                                       T_lst=None)
 
 DROPLET_STATE_NEG_SLIP = DropletState(r_s=3.,
                                       u=3.,
                                       v=4.,
-                                      w=3.)
+                                      w=3.,
+                                      m_tot=None,
+                                      T_lst=None)
 
 FLOW_STATE = FlowState(T=700.,
                        P=None,

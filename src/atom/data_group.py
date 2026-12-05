@@ -1,6 +1,7 @@
 """Module holding data classes needed"""
 
 from dataclasses import dataclass
+import math as mh
 
 @dataclass(frozen=True)
 class LiquidState:
@@ -62,9 +63,22 @@ class DropletState:
         - contain geometry, mass, and thermal properties
     """
     r_s: float #[m] droplet surface radius
+    m_tot: float #[kg] total droplet mass, need to be consistent with radius
+    T_lst: tuple #[K] droplet temperature over multiple shells
     u: float #[m/s] local droplet velocity in x
     v: float #[m/s] ... in y
     w: float #[m/s] ... in z
+
+    @classmethod
+    def construct_from_mass(cls, m_tot: float, T_lst, rho_lst, mass_frac_lst, u:float, v: float, w: float):
+        """
+        Construct the state directly from mass of droplet and shell density
+            T_lst, rho_lst, mass_frac_lst: ordered from the innermost to the outermost layer
+        """
+        if not (len(T_lst) == len(rho_lst) == len(mass_frac_lst)):
+            raise ValueError('T_lst, rho_lst, and mass_frac_lst need to have matching dimension')
+        r_s = ((3/(4*mh.pi))*sum((m_tot * mass_frac_cur)/rho_lst_cur for (mass_frac_cur,rho_lst_cur) in zip(mass_frac_lst,rho_lst)))**(1/3)
+        return cls(r_s=r_s, m_tot=m_tot, T_lst=tuple(T_lst), u=u, v=v, w=w)
 
 @dataclass(frozen=True)
 class TransferState:
