@@ -55,6 +55,16 @@ DROPLET_STATE = DropletState(r_s=3.,
                              v=2.,
                              w=3.)
 
+DROPLET_STATE_ZERO_SLIP = DropletState(r_s=3.,
+                                       u=2.,
+                                       v=3.,
+                                       w=5.)
+
+DROPLET_STATE_NEG_SLIP = DropletState(r_s=3.,
+                                      u=3.,
+                                      v=4.,
+                                      w=3.)
+
 FLOW_STATE = FlowState(T=700.,
                        P=None,
                        Xi_vap=None,
@@ -90,3 +100,11 @@ def test_film_transfer_spalding_BM7_validation(ft_spalding):
 def test_film_transfer_spalding_BM0_validation(ft_spalding):
     transfer_state = ft_spalding.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM0)
     assert asdict(transfer_state) == pytest.approx(TRANSFER_STATE_BM0_SPALDING, rel=1e-8, abs=0)
+
+def test_film_transfer_spalding_zero_slip_equals_base(ft_spalding):
+    transfer_state = ft_spalding.film_transfer(DROPLET_STATE_ZERO_SLIP, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7)
+    assert asdict(transfer_state) == pytest.approx(TRANSFER_STATE_BM7_BASE, rel=1e-8, abs=0)
+
+def test_film_transfer_spalding_negative_slip(ft_spalding):
+    transfer_state = ft_spalding.film_transfer(DROPLET_STATE_NEG_SLIP, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7)
+    assert asdict(transfer_state) == pytest.approx(TRANSFER_STATE_BM7_SPALDING, rel=1e-8, abs=0)
