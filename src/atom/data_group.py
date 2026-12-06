@@ -96,3 +96,17 @@ class DropletRates:
     """
     dmtot_dt: float #[kg/s] time rate of change of droplet total mass
     dT_dt_lst: tuple #[K/s] time rate of change of temperature of each shell in the droplet
+
+@dataclass(frozen=True)
+class RHSContext:
+    """
+    All the state attributes shared at each call of RHS
+        - One construction per call
+        - film state dict is mutable so ensure no modules construct new film state to avoid an inconsistent state
+    """
+    t: float # [s] Current solution time
+    liquid_state_lst: tuple[LiquidState, ...] # Multi-shell liquid states (corresponding to the modelled mass fraction list)
+    droplet_state: DropletState # Droplet geometry, total mass, and velocity ... etc
+    satura_state: SaturaState # Surface state of the droplet
+    film_state_dict: dict[str, FilmState] # average film properties at different abstract location (corresponding to the number of fracs from surface requested)
+    flow_state: FlowState # Far-field flow thermal and velocity at the droplet location and current time (if applicable)
