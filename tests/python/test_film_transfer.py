@@ -3,6 +3,7 @@ import pytest
 from atom.film_transfer import FilmTransferBase, FilmTransferSpalding
 from atom.data_group import FilmState, DropletState, FlowState, SaturaState
 from dataclasses import asdict
+from atom.constants import FILM_1_3,FILM_FRAC_VALUE_MATCH
 
 #Reference results
 TRANSFER_RATES_BM7_BASE = {'mdot_vs_out':313.57239700371866,
@@ -26,33 +27,33 @@ TRANSFER_RATES_BM0_SPALDING = {'mdot_vs_out':0.,
                                'B_T':0.}
 
 #Test conditions
-FILM_STATE_BM7 = FilmState(frac_from_surf=1/3,
-                           Xi_vap_surf=None,
-                           T=None,
-                           Xi_vap=None,
-                           B_M=7.,
-                           mu=4.,
-                           rho=2.,
-                           k=2.,
-                           cp=None,
-                           D=2.,
-                           Pr=4.,
-                           Sc=5.,
-                           cp_vap=2.)
+FILM_STATE_BM7_DICT = {FILM_1_3:FilmState(frac_from_surf=FILM_FRAC_VALUE_MATCH[FILM_1_3],
+                                            Xi_vap_surf=None,
+                                            T=None,
+                                            Xi_vap=None,
+                                            B_M=7.,
+                                            mu=4.,
+                                            rho=2.,
+                                            k=2.,
+                                            cp=None,
+                                            D=2.,
+                                            Pr=4.,
+                                            Sc=5.,
+                                            cp_vap=2.)}
 
-FILM_STATE_BM0 = FilmState(frac_from_surf=1/3,
-                           Xi_vap_surf=None,
-                           T=None,
-                           Xi_vap=None,
-                           B_M=0.,
-                           mu=4.,
-                           rho=2.,
-                           k=2.,
-                           cp=None,
-                           D=2.,
-                           Pr=4.,
-                           Sc=5.,
-                           cp_vap=2.)
+FILM_STATE_BM0_DICT = {FILM_1_3:FilmState(frac_from_surf=FILM_FRAC_VALUE_MATCH[FILM_1_3],
+                                            Xi_vap_surf=None,
+                                            T=None,
+                                            Xi_vap=None,
+                                            B_M=0.,
+                                            mu=4.,
+                                            rho=2.,
+                                            k=2.,
+                                            cp=None,
+                                            D=2.,
+                                            Pr=4.,
+                                            Sc=5.,
+                                            cp_vap=2.)}
 
 DROPLET_STATE = DropletState(r_s=3.,
                              u=1.,
@@ -93,25 +94,29 @@ def ft_spalding():
     return FilmTransferSpalding()
 
 def test_film_transfer_base_BM7_validation(ft_base):
-    transfer_rates = ft_base.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7)
+    transfer_rates = ft_base.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7_DICT)
     assert asdict(transfer_rates) == pytest.approx(TRANSFER_RATES_BM7_BASE, rel=1e-8, abs=0)
 
 def test_film_transfer_base_BM0_validation(ft_base):
-    transfer_rates = ft_base.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM0)
+    transfer_rates = ft_base.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM0_DICT)
     assert asdict(transfer_rates) == pytest.approx(TRANSFER_RATES_BM0_BASE, rel=1e-8, abs=0)
 
 def test_film_transfer_spalding_BM7_validation(ft_spalding):
-    transfer_rates = ft_spalding.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7)
+    transfer_rates = ft_spalding.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7_DICT)
     assert asdict(transfer_rates) == pytest.approx(TRANSFER_RATES_BM7_SPALDING, rel=1e-8, abs=0)
 
 def test_film_transfer_spalding_BM0_validation(ft_spalding):
-    transfer_rates = ft_spalding.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM0)
+    transfer_rates = ft_spalding.film_transfer(DROPLET_STATE, FLOW_STATE, SATURA_STATE, FILM_STATE_BM0_DICT)
     assert asdict(transfer_rates) == pytest.approx(TRANSFER_RATES_BM0_SPALDING, rel=1e-8, abs=0)
 
 def test_film_transfer_spalding_zero_slip_equals_base(ft_spalding):
-    transfer_rates = ft_spalding.film_transfer(DROPLET_STATE_ZERO_SLIP, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7)
+    transfer_rates = ft_spalding.film_transfer(DROPLET_STATE_ZERO_SLIP, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7_DICT)
     assert asdict(transfer_rates) == pytest.approx(TRANSFER_RATES_BM7_BASE, rel=1e-8, abs=0)
 
 def test_film_transfer_spalding_negative_slip(ft_spalding):
-    transfer_rates = ft_spalding.film_transfer(DROPLET_STATE_NEG_SLIP, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7)
+    transfer_rates = ft_spalding.film_transfer(DROPLET_STATE_NEG_SLIP, FLOW_STATE, SATURA_STATE, FILM_STATE_BM7_DICT)
     assert asdict(transfer_rates) == pytest.approx(TRANSFER_RATES_BM7_SPALDING, rel=1e-8, abs=0)
+
+@pytest.mark.parametrize('cls', [FilmTransferBase, FilmTransferSpalding])
+def test_film_fracs(cls):
+    assert cls().film_fracs == (FILM_1_3,) # 1/3 always first for _stefan_transfer

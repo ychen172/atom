@@ -3,6 +3,7 @@ Compute droplet variation due to film transfer of mass and enthalpy
 """
 
 from atom.data_group import LiquidState, TransferRates, DropletState, DropletRates
+from atom.constants import STATE_MTOT,state_T_build
 
 class DropletVariationBase:
     """
@@ -87,3 +88,9 @@ class DropletVariationBase:
             Hdot_in_net_lst: [W]: net heat transfer into each droplet shell
         """
         return (transfer_rates.Hdot_s_net_in,)
+
+    def get_state_names(self):
+        """
+        Construct solution state with total mass and layers of temperature matching with mass fraction list
+        """
+        return (STATE_MTOT,) + tuple(state_T_build(i) for i in range(len(self.mass_frac_lst)))
