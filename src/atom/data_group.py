@@ -80,9 +80,9 @@ class DropletState:
         return cls(r_s=r_s, m_tot=m_tot, u=u, v=v, w=w)
 
 @dataclass(frozen=True)
-class TransferState:
+class TransferRates:
     """
-    State containing transfer mass and heat flow rates by the film
+    Mass and heat flow rates through the film at the droplet surface
     """
     mdot_vs_out: float #[kg/s] vapour leaving the surface
     Qdot_s_in: float #[W] heat conducted into the surface

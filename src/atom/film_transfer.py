@@ -2,7 +2,7 @@
 Compute mass and enthalpy transfer rates in the film
 """
 
-from atom.data_group import FilmState, DropletState, FlowState, SaturaState, TransferState
+from atom.data_group import FilmState, DropletState, FlowState, SaturaState, TransferRates
 import math as mh
 
 class FilmTransferBase:
@@ -12,7 +12,7 @@ class FilmTransferBase:
         - contain a baseline no-slip(No forced convection) Stefan setup
     """
 
-    def _stefan_transfer(self, droplet_state: DropletState, flow_state: FlowState, satura_state: SaturaState, film_state_1_3: FilmState, Sh: float, Nu: float) -> TransferState:
+    def _stefan_transfer(self, droplet_state: DropletState, flow_state: FlowState, satura_state: SaturaState, film_state_1_3: FilmState, Sh: float, Nu: float) -> TransferRates:
         """
         Base Stefan framework to compute mass and heat conduction transfer rate at the droplet surface
             - provided Sh and Nu are known
@@ -26,7 +26,7 @@ class FilmTransferBase:
             - Nu: 2R/delta_T: ...
         
         Outputs:
-            - transfer_state: transfer rates in film
+            - transfer_rates: transfer rates in film
         """
 
         #### Sanity checks
@@ -43,9 +43,9 @@ class FilmTransferBase:
             Qdot_s_in = (mdot_vs_out * film_state_1_3.cp_vap * (flow_state.T - satura_state.T_surf))/B_T
         #### Compute also the net heat transfer in, not just the conduction part
         Hdot_s_net_in = Qdot_s_in - mdot_vs_out*satura_state.h_vap # [J/s] net surface heat transfer in
-        return TransferState(mdot_vs_out=mdot_vs_out, Qdot_s_in=Qdot_s_in, Hdot_s_net_in=Hdot_s_net_in, B_T=B_T)
+        return TransferRates(mdot_vs_out=mdot_vs_out, Qdot_s_in=Qdot_s_in, Hdot_s_net_in=Hdot_s_net_in, B_T=B_T)
 
-    def film_transfer(self, droplet_state: DropletState, flow_state: FlowState, satura_state: SaturaState, film_state_1_3: FilmState) -> TransferState:
+    def film_transfer(self, droplet_state: DropletState, flow_state: FlowState, satura_state: SaturaState, film_state_1_3: FilmState) -> TransferRates:
         """
         Wrapper around _stefan_transfer to implement film theory with special model
             - Stefan model with no slip
@@ -57,7 +57,7 @@ class FilmTransferBase:
             - film_state_1_3: film state properties at the 1/3 frac_from_surf
         
         Outputs:
-            - transfer_state: transfer rates in film
+            - transfer_rates: transfer rates in film
         """
         #### Sh and Nu for no slip
         Sh, Nu = 2., 2.
@@ -70,7 +70,7 @@ class FilmTransferSpalding(FilmTransferBase):
         - contain Spalding setup with correlation based forced convection with no film thickening effects
     """
 
-    def film_transfer(self, droplet_state: DropletState, flow_state: FlowState, satura_state: SaturaState, film_state_1_3: FilmState) -> TransferState:
+    def film_transfer(self, droplet_state: DropletState, flow_state: FlowState, satura_state: SaturaState, film_state_1_3: FilmState) -> TransferRates:
         """
         Wrapper around _stefan_transfer to implement film theory with special model
             - Spalding model with correlation based forced convection with no film thickening effects
@@ -82,7 +82,7 @@ class FilmTransferSpalding(FilmTransferBase):
             - film_state_1_3: film state properties at the 1/3 frac_from_surf
         
         Outputs:
-            - transfer_state: transfer rates in film
+            - transfer_rates: transfer rates in film
         """
         #### Sh and Nu Correlations
         vel_rel_mag = mh.hypot(flow_state.u-droplet_state.u, flow_state.v-droplet_state.v, flow_state.w-droplet_state.w)

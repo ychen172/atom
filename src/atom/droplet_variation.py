@@ -2,7 +2,7 @@
 Compute droplet variation due to film transfer of mass and enthalpy
 """
 
-from atom.data_group import LiquidState, TransferState, DropletState, DropletRates
+from atom.data_group import LiquidState, TransferRates, DropletState, DropletRates
 
 class DropletVariationBase:
     """
@@ -42,14 +42,14 @@ class DropletVariationBase:
         """
         return (Hdot_in_net_i - liquid_state_i.h * dmi_dt)/(mi * liquid_state_i.cp) #[K/s]
 
-    def calculate_droplet_variation(self, droplet_state: DropletState, transfer_state: TransferState, liquid_state_lst: tuple[LiquidState, ...]) -> DropletRates:
+    def calculate_droplet_variation(self, droplet_state: DropletState, transfer_rates: TransferRates, liquid_state_lst: tuple[LiquidState, ...]) -> DropletRates:
         """
         Get dmtot/dt and dTi/dt for the droplet and shells
             - Assume a fixed mass fraction distribution
         
         Inputs:
             droplet_state: contains current droplet mass
-            transfer_state: contains current droplet surface heat transfer and mass transfer
+            transfer_rates: contains current droplet surface heat transfer and mass transfer
             liquid_state_lst: tuple of liquid states for each shell of the droplet
         
         Outputs:
@@ -61,9 +61,9 @@ class DropletVariationBase:
         
         #### Compute rates of changes of mass and temperature
         # Total mass
-        dmtot_dt = self._get_total_mass_change_rate(transfer_state.mdot_vs_out)
+        dmtot_dt = self._get_total_mass_change_rate(transfer_rates.mdot_vs_out)
         # Get heat transfer in profile
-        Hdot_in_net_lst = self._get_list_of_net_heat_transfer_in(droplet_state, transfer_state, liquid_state_lst)
+        Hdot_in_net_lst = self._get_list_of_net_heat_transfer_in(droplet_state, transfer_rates, liquid_state_lst)
         if not(len(Hdot_in_net_lst)==len(self.mass_frac_lst)):
             raise ValueError('Number of computed shell net heat transfer in does not match with the modeled number of shell')
         # Temperature rate of change
@@ -73,17 +73,17 @@ class DropletVariationBase:
                                                                      Hdot_in_net_lst[i_shell], self.mass_frac_lst[i_shell]*dmtot_dt))
         return DropletRates(dmtot_dt=dmtot_dt, dT_dt_lst=tuple(dT_dt_lst))
 
-    def _get_list_of_net_heat_transfer_in(self, droplet_state: DropletState, transfer_state: TransferState, liquid_state_lst: tuple[LiquidState, ...]) -> tuple:
+    def _get_list_of_net_heat_transfer_in(self, droplet_state: DropletState, transfer_rates: TransferRates, liquid_state_lst: tuple[LiquidState, ...]) -> tuple:
         """
         Get the list of net heat transfer in into each shell of the droplet
             - Current model simulate single shell uniform temperature case
 
         Inputs:
             droplet_state: contains current droplet mass
-            transfer_state: contains current droplet surface heat transfer and mass transfer
+            transfer_rates: contains current droplet surface heat transfer and mass transfer
             liquid_state_lst: tuple of liquid states for each shell of the droplet
         
         Outputs:
             Hdot_in_net_lst: [W]: net heat transfer into each droplet shell
         """
-        return (transfer_state.Hdot_s_net_in,)
+        return (transfer_rates.Hdot_s_net_in,)
