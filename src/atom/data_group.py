@@ -88,3 +88,11 @@ class TransferState:
     Qdot_s_in: float #[W] heat conducted into the surface
     Hdot_s_net_in: float #[W] net heat transfer into the surface, combining both vapor out and heat conduction effects above
     B_T: float # heat transfer number, exp(mdot_out_vs*cpv/(2*pi*kg*rs*Nu))-1
+
+@dataclass(frozen=True)
+class DropletRates:
+    """
+    Time rates of change of droplet temperature and total mass
+    """
+    dmtot_dt: float #[kg/s] time rate of change of droplet total mass
+    dT_dt_lst: tuple #[K/s] time rate of change of temperature of each shell in the droplet
