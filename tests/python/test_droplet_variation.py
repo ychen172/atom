@@ -69,3 +69,7 @@ def test_net_heat_length_mismatch():
 
 def test_state_names(droplet_variation_base):
     assert droplet_variation_base.get_state_names() == (STATE_MTOT, state_T_build(0)) # one shell
+
+def test_state_rates_order(droplet_variation_base):
+    droplet_rates = droplet_variation_base.calculate_droplet_variation(DROPLET_STATE, TRANSFER_RATES_HEATING, (LIQUID_STATE,))
+    assert droplet_variation_base.get_state_rates(droplet_rates) == (-3., 2.75) # same order as get_state_names: (m_tot, T_0)

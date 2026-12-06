@@ -74,7 +74,7 @@ class DropletVariationBase:
                                                                      Hdot_in_net_lst[i_shell], self.mass_frac_lst[i_shell]*dmtot_dt))
         return DropletRates(dmtot_dt=dmtot_dt, dT_dt_lst=tuple(dT_dt_lst))
 
-    def _get_list_of_net_heat_transfer_in(self, droplet_state: DropletState, transfer_rates: TransferRates, liquid_state_lst: tuple[LiquidState, ...]) -> tuple:
+    def _get_list_of_net_heat_transfer_in(self, droplet_state: DropletState, transfer_rates: TransferRates, liquid_state_lst: tuple[LiquidState, ...]) -> tuple[float, ...]:
         """
         Get the list of net heat transfer in into each shell of the droplet
             - Current model simulate single shell uniform temperature case
@@ -89,8 +89,25 @@ class DropletVariationBase:
         """
         return (transfer_rates.Hdot_s_net_in,)
 
-    def get_state_names(self):
+    #### Data interfaces with modules
+
+    def get_state_names(self) -> tuple[str, ...]:
         """
         Construct solution state with total mass and layers of temperature matching with mass fraction list
+        
+        Outputs:
+            - state_names: [tuple[string]]: names of solution state variables
         """
         return (STATE_MTOT,) + tuple(state_T_build(i) for i in range(len(self.mass_frac_lst)))
+
+    def get_state_rates(self, droplet_rates: DropletRates) -> tuple[float, ...]:
+        """
+        Organize the rates of changes into a tuple corresponding to the state names
+            
+        Inputs:
+            - droplet_rates: rates of changes from the current model
+
+        Outputs:
+            - droplet_rates_lst: [tuple[float]]: flattened rates of change positionally corresponding to the state names
+        """
+        return (droplet_rates.dmtot_dt,) + droplet_rates.dT_dt_lst
