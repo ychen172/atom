@@ -1,5 +1,5 @@
 import pytest
-from atom.cantera_gas import CanteraGas
+from atom.providers.cantera_gas import CanteraGas
 
 @pytest.fixture(scope='module')
 def ctg():

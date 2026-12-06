@@ -1,9 +1,9 @@
 import pytest
 
-from atom.film_transfer import FilmTransferBase, FilmTransferSpalding
-from atom.data_group import FilmState, DropletState, FlowState, SaturaState
+from atom.models.film_transfer import FilmTransferBase, FilmTransferSpalding
+from atom.data.data_group import FilmState, DropletState, FlowState, SaturaState
 from dataclasses import asdict
-from atom.constants import FILM_1_3,FILM_FRAC_VALUE_MATCH
+from atom.data.constants import FILM_1_3,FILM_FRAC_VALUE_MATCH
 
 #Reference results
 TRANSFER_RATES_BM7_BASE = {'mdot_vs_out':313.57239700371866,

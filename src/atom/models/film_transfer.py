@@ -2,9 +2,9 @@
 Compute mass and enthalpy transfer rates in the film
 """
 
-from atom.data_group import FilmState, DropletState, FlowState, SaturaState, TransferRates
+from atom.data.data_group import FilmState, DropletState, FlowState, SaturaState, TransferRates
 import math as mh
-from atom.constants import FILM_1_3
+from atom.data.constants import FILM_1_3
 
 class FilmTransferBase:
     """

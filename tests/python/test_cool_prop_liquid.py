@@ -3,9 +3,9 @@ from dataclasses import asdict
 import CoolProp as cpr
 import pytest
 from pathlib import Path
-from atom.cool_prop_liquid import CoolPropLiquid
-from atom.cantera_gas import CanteraGas
-from atom.constants import T_H_DATUM, P_H_DATUM
+from atom.providers.cool_prop_liquid import CoolPropLiquid
+from atom.providers.cantera_gas import CanteraGas
+from atom.data.constants import T_H_DATUM, P_H_DATUM
 
 FLUID = 'n-Dodecane'
 FLUID_CTG = 'NC12H26:1' #Molar
@@ -118,6 +118,6 @@ def test_datum_not_gas_raises(cpl_datum, ctg, monkeypatch):
     """
     Test that if a liquid datum phase is selected for datum matching, the constructor correctly error out.
     """
-    monkeypatch.setattr('atom.cool_prop_liquid.P_H_DATUM', 101325.) #Temporarily change the P_H_DATUM cool_prop_liquid see for this scope, and return back to old value when this test is over
+    monkeypatch.setattr('atom.providers.cool_prop_liquid.P_H_DATUM', 101325.) #Temporarily change the P_H_DATUM cool_prop_liquid see for this scope, and return back to old value when this test is over
     with pytest.raises(ValueError, match='phase'):
         CoolPropLiquid.construct_with_ctg_datum(FLUID,ctg)

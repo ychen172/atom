@@ -6,9 +6,9 @@ Test the droplet mass and shell temperature rates of change
 
 import pytest
 
-from atom.constants import STATE_MTOT, state_T_build
-from atom.data_group import DropletState, LiquidState, TransferRates
-from atom.droplet_variation import DropletVariationBase
+from atom.data.constants import STATE_MTOT, state_T_build
+from atom.data.data_group import DropletState, LiquidState, TransferRates
+from atom.models.droplet_variation import DropletVariationBase
 
 #Test conditions: m_tot = 4, cp = 2, h = 5 (h_vap = 11 used to build Hdot_s_net_in = Qdot_s_in - 11*mdot)
 DROPLET_STATE = DropletState(r_s=None,

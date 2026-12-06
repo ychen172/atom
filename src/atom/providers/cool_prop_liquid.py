@@ -1,8 +1,8 @@
 """coolprop abstract state wrapper supplying liquid and saturation phase data"""
 
 import CoolProp as cpr
-from atom.data_group import LiquidState, SaturaState
-from atom.constants import T_H_DATUM, P_H_DATUM
+from atom.data.data_group import LiquidState, SaturaState
+from atom.data.constants import T_H_DATUM, P_H_DATUM
 
 class CoolPropLiquid:
     """

@@ -2,8 +2,8 @@
 Compute droplet variation due to film transfer of mass and enthalpy
 """
 
-from atom.data_group import LiquidState, TransferRates, DropletState, DropletRates
-from atom.constants import STATE_MTOT,state_T_build
+from atom.data.data_group import LiquidState, TransferRates, DropletState, DropletRates
+from atom.data.constants import STATE_MTOT,state_T_build
 
 class DropletVariationBase:
     """

@@ -3,7 +3,7 @@ Test the mass-construct method in droplet state
 """
 
 import pytest
-from atom.data_group import DropletState, LiquidState
+from atom.data.data_group import DropletState, LiquidState
 
 @pytest.mark.parametrize(
         'rho_lst, r_s_ref',

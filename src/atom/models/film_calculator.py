@@ -1,8 +1,8 @@
 """Compute droplet film properties"""
 
-from atom.cantera_gas import CanteraGas
-from atom.data_group import SaturaState, FlowState, FilmState
-from atom.constants import EPS_XI
+from atom.providers.cantera_gas import CanteraGas
+from atom.data.data_group import SaturaState, FlowState, FilmState
+from atom.data.constants import EPS_XI
 
 class FilmCalculator:
     """

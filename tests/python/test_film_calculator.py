@@ -1,8 +1,8 @@
 import pytest
 from pathlib import Path
-from atom.film_calculator import FilmCalculator
-from atom.cantera_gas import CanteraGas
-from atom.data_group import FlowState, SaturaState
+from atom.models.film_calculator import FilmCalculator
+from atom.providers.cantera_gas import CanteraGas
+from atom.data.data_group import FlowState, SaturaState
 from dataclasses import asdict
 
 # Reference: Cantera
