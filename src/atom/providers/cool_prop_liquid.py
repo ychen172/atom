@@ -63,6 +63,21 @@ class CoolPropLiquid:
             raise ValueError(f'T={T} K P={P} Pa -> phase: {self.liq.phase()}')
         return LiquidState(T=T,rho=self.liq.rhomass(),cp=self.liq.cpmass(),h=self.liq.hmass(),drho_dT=self.liq.first_partial_deriv(cpr.iDmass, cpr.iT, cpr.iP),k=self.liq.conductivity(),mu=self.liq.viscosity())
 
+    def liquid_update_hP(self, h, P):
+        """
+        Set and obtain liquid form properties from h and P
+            h: float: J/kg: droplet enthalpy
+            P: float: Pa: ambient thermodynamic pressure
+        """
+        # check to make sure pressure is subcritical
+        if P >= self.liq.p_critical():
+            raise ValueError(f'P={P} Pa -> supercritical condition')
+        self.liq.update(cpr.HmassP_INPUTS, h, P) #Droplet liquid form
+        # check to make sure droplet is still liquid phase
+        if self.liq.phase() != cpr.iphase_liquid:
+            raise ValueError(f'h={h} J/kg P={P} Pa -> phase: {self.liq.phase()}')
+        return LiquidState(T=self.liq.T(),rho=self.liq.rhomass(),cp=self.liq.cpmass(),h=self.liq.hmass(),drho_dT=self.liq.first_partial_deriv(cpr.iDmass, cpr.iT, cpr.iP),k=self.liq.conductivity(),mu=self.liq.viscosity())
+
     def satura_update(self, T_surf):
         """
         Set and obtain liquid saturation state properties

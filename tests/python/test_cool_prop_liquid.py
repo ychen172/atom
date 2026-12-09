@@ -59,6 +59,9 @@ def cpl():
 def test_liquid_state(cpl):
     assert asdict(cpl.liquid_update(T,P)) == pytest.approx(LIQUID_REF, rel=1e-6)
 
+def test_liquid_state_hP(cpl):
+    assert asdict(cpl.liquid_update_hP(LIQUID_REF['h'],P)) == pytest.approx(LIQUID_REF, rel=1e-6)
+
 def test_satura_state(cpl):
     assert asdict(cpl.satura_update(T)) == pytest.approx(SATURA_REF, rel=1e-6)
 
@@ -72,9 +75,17 @@ def test_liquid_is_vapor_raises(cpl):
     with pytest.raises(ValueError, match='phase'):
         cpl.liquid_update(T_ABOVE_BOILING,P)
 
+def test_liquid_is_vapor_hP_raises(cpl):
+    with pytest.raises(ValueError, match='phase'):
+        cpl.liquid_update_hP(SATURA_REF['h_vap'],P)
+
 def test_pressure_above_supercritical_raises(cpl):
     with pytest.raises(ValueError, match='supercritical'):
         cpl.liquid_update(T,P_ABOVE_SUPCRI)
+
+def test_pressure_above_supercritical_hP_raises(cpl):
+    with pytest.raises(ValueError, match='supercritical'):
+        cpl.liquid_update_hP(LIQUID_REF['h'],P_ABOVE_SUPCRI)
 
 # Test common h and s datum with cantera
 @pytest.fixture(scope='module')
