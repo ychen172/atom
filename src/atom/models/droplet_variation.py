@@ -3,7 +3,7 @@ Compute droplet variation due to film transfer of mass and enthalpy
 """
 
 from atom.data.data_group import LiquidState, TransferRates, DropletState, TopLevelDropletState, FlowState
-from atom.data.constants import STATE_MTOT,state_T_build
+from atom.data.constants import STATE_MTOT,state_T_build,TOP_MTOT,TOP_T
 from atom.providers.cool_prop_liquid import CoolPropLiquid
 
 class DropletVariationBase:
@@ -135,7 +135,7 @@ class DropletVariationBase:
         #### Calculate an average T
         h_droplet_ave = sum(mass_frac_i*liquid_state_i.h for (mass_frac_i, liquid_state_i) in zip(self.mass_frac_lst, liquid_state_lst, strict=True)) / sum(self.mass_frac_lst) # [float]:[J/kg]:average droplet enthalpy
         average_liquid_state = cpl.liquid_update_hP(h_droplet_ave, flow_state.P)
-        return {'m_tot': droplet_state.m_tot, 'T': average_liquid_state.T}
+        return {TOP_MTOT: droplet_state.m_tot, TOP_T: average_liquid_state.T}
 
     #### Customized functions likely varied for derived class beside constructor
     def _get_list_of_net_heat_transfer_in(self, droplet_state: DropletState, transfer_rates: TransferRates, liquid_state_lst: tuple[LiquidState, ...]) -> tuple[float, ...]:

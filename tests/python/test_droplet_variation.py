@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from atom.data.constants import STATE_MTOT, state_T_build
+from atom.data.constants import STATE_MTOT, state_T_build, TOP_MTOT, TOP_T
 from atom.data.data_group import DropletState, FlowState, LiquidState, TopLevelDropletState, TransferRates
 from atom.models.droplet_variation import DropletVariationBase
 
@@ -98,4 +98,4 @@ def test_top_level_state_multi_shell():
     droplet_variation.mass_frac_lst = MASS_FRAC_LST_TWO_SHELLS
     liquid_state_lst = (replace(LIQUID_STATE, h=300.), replace(LIQUID_STATE, h=400.))
     top_level_state = droplet_variation.get_top_level_state(LinearLiquidStub(), DROPLET_STATE, liquid_state_lst, FLOW_STATE)
-    assert top_level_state == pytest.approx({'m_tot': 4., 'T': 375.}, rel=1e-12, abs=0) # 0.25*300 + 0.75*400
+    assert top_level_state == pytest.approx({TOP_MTOT: 4., TOP_T: 375.}, rel=1e-12, abs=0) # 0.25*300 + 0.75*400

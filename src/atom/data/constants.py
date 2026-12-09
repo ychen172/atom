@@ -12,6 +12,13 @@ _STATE_T_PREFIX = 'T_' #Temperature in different shell. e.g. T_0 for the innermo
 def state_T_build(i:int)->str:
     return f'{_STATE_T_PREFIX}{operator.index(i)}' # operator.index: accept int and numpy int, raise TypeError for float
 
+#### Top-level droplet state fields: must match TopLevelDropletState field names (checked in test_constants)
+TOP_TIME = 't' #Simulation time stamp
+TOP_MTOT = 'm_tot' #Total mass of the droplet
+TOP_T = 'T' #Enthalpy averaged droplet temperature
+TOP_X, TOP_Y, TOP_Z = 'x', 'y', 'z' #Droplet location
+TOP_U, TOP_V, TOP_W = 'u', 'v', 'w' #Droplet velocity
+
 #### Film calculation: fractions from surface
 FILM_1_3 = '1_3'
 FILM_1_2 = '1_2'
