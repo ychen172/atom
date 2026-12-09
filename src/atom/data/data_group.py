@@ -90,14 +90,6 @@ class TransferRates:
     B_T: float # heat transfer number, exp(mdot_out_vs*cpv/(2*pi*kg*rs*Nu))-1
 
 @dataclass(frozen=True)
-class DropletRates:
-    """
-    Time rates of change of droplet temperature and total mass
-    """
-    dmtot_dt: float #[kg/s] time rate of change of droplet total mass
-    dT_dt_lst: tuple #[K/s] time rate of change of temperature of each shell in the droplet
-
-@dataclass(frozen=True)
 class RHSContext:
     """
     All the state attributes shared at each call of RHS
@@ -110,3 +102,21 @@ class RHSContext:
     satura_state: SaturaState # Surface state of the droplet
     film_state_dict: dict[str, FilmState] # average film properties at different abstract location (corresponding to the number of fracs from surface requested)
     flow_state: FlowState # Far-field flow thermal and velocity at the droplet location and current time (if applicable)
+
+@dataclass(frozen=True)
+class TopLevelDropletState:
+    """
+    Top-level droplet state
+        - Model and module independent
+        - Minimum parameters required to define droplet
+        - Pass into ode solver for initialization into more model specific solution state
+    """
+    t: float #[s] simulation time stamp of this droplet
+    m_tot: float #[kg] total droplet mass, need to be consistent with radius
+    T: float #[K] enthalpy averaged droplet temperature (loss multi-layer temperature information)
+    x: float #[m] droplet location
+    y: float #[m]
+    z: float #[m]
+    u: float #[m/s] droplet velocity
+    v: float #[m/s]
+    w: float #[m/s]

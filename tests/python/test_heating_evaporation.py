@@ -1,21 +1,26 @@
 """
 Test the heating and evaporation module: Spalding film transfer + uniform-T droplet variation
-    - hand-made RHSContext, no Cantera or CoolProp
+    - hand-made RHSContext, no Cantera; CoolProp only for the top-level state round trip
     - film, droplet, flow and saturation states as in test_film_transfer (B_M = 7, slip (1,1,2))
 """
+
+from dataclasses import replace
 
 import pytest
 
 from atom.data.constants import FILM_1_3, FILM_FRAC_VALUE_MATCH, STATE_MTOT, state_T_build
-from atom.data.data_group import DropletState, FilmState, FlowState, LiquidState, RHSContext, SaturaState
+from atom.data.data_group import DropletState, FilmState, FlowState, LiquidState, RHSContext, SaturaState, TopLevelDropletState
 from atom.models.droplet_variation import DropletVariationBase
 from atom.models.film_transfer import FilmTransferSpalding
 from atom.modules.heating_evaporation import HeatingEvaporation
+from atom.providers.cool_prop_liquid import CoolPropLiquid
 
 #Reference results
+FLUID = 'n-Dodecane' #With pure cool-prop baseline datum enthalpy
 MDOT_VS_OUT_REF = 749.633673677491        # Spalding, B_M = 7, |slip| = sqrt(6): TRANSFER_RATES_BM7_SPALDING
 HDOT_S_NET_IN_REF = -2172.4234934766464   # Qdot_s_in - h_vap*mdot_vs_out, h_vap = 3
 M_TOT = 100.
+T, P = 500., 2e5 # Round trip liquid condition
 CP = 2.
 H = 5.
 RATES_REF = {STATE_MTOT: -MDOT_VS_OUT_REF,
@@ -70,8 +75,12 @@ RHS_CONTEXT = RHSContext(t=0.,
                          flow_state=FLOW_STATE)
 
 @pytest.fixture(scope='module')
-def heating_evaporation(): #Spalding + uniform droplet temperature model
-    return HeatingEvaporation(FilmTransferSpalding(), DropletVariationBase())
+def cpl():
+    return CoolPropLiquid(FLUID)
+
+@pytest.fixture(scope='module')
+def heating_evaporation(cpl): #Spalding + uniform droplet temperature model
+    return HeatingEvaporation(DropletVariationBase(), FilmTransferSpalding(), cpl)
 
 def test_interface(heating_evaporation):
     """
@@ -84,5 +93,16 @@ def test_calculate_rhs(heating_evaporation):
     """
     Value verification of the rates computed
     """
-    rates = heating_evaporation.calculate_rhs(RHS_CONTEXT)
+    rates = heating_evaporation.get_rates_of_change(RHS_CONTEXT)
     assert rates == pytest.approx(RATES_REF, rel=1e-12, abs=0)
+
+def test_top_level_round_trip(heating_evaporation, cpl):
+    """
+    Top-level state -> initial state -> context -> top-level state recovers the same m_tot and T
+    """
+    top_level_droplet_state = TopLevelDropletState(t=0., m_tot=M_TOT, T=T, x=None, y=None, z=None, u=None, v=None, w=None)
+    initial_state = heating_evaporation.get_initial_state(top_level_droplet_state)
+    rhs_context = replace(RHS_CONTEXT,
+                          liquid_state_lst=(cpl.liquid_update(initial_state[state_T_build(0)], P),),
+                          flow_state=replace(FLOW_STATE, P=P))
+    assert heating_evaporation.get_top_level_state(rhs_context) == pytest.approx({'m_tot': M_TOT, 'T': T}, rel=1e-10, abs=0)
