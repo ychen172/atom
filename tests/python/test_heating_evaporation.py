@@ -38,7 +38,10 @@ DROPLET_STATE = DropletState(r_s=3.,
                              m_tot=M_TOT,
                              u=1.,
                              v=2.,
-                             w=3.)
+                             w=3.,
+                             x=None,
+                             y=None,
+                             z=None)
 
 SATURA_STATE = SaturaState(T_surf=400.,
                            P_vap=None,

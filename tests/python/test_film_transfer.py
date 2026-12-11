@@ -59,19 +59,28 @@ DROPLET_STATE = DropletState(r_s=3.,
                              u=1.,
                              v=2.,
                              w=3.,
-                             m_tot=None)
+                             m_tot=None,
+                             x=None,
+                             y=None,
+                             z=None)
 
 DROPLET_STATE_ZERO_SLIP = DropletState(r_s=3.,
                                        u=2.,
                                        v=3.,
                                        w=5.,
-                                       m_tot=None)
+                                       m_tot=None,
+                                       x=None,
+                                       y=None,
+                                       z=None)
 
 DROPLET_STATE_NEG_SLIP = DropletState(r_s=3.,
                                       u=3.,
                                       v=4.,
                                       w=3.,
-                                      m_tot=None)
+                                      m_tot=None,
+                                      x=None,
+                                      y=None,
+                                      z=None)
 
 FLOW_STATE = FlowState(T=700.,
                        P=None,

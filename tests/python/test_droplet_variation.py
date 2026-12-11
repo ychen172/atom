@@ -17,7 +17,10 @@ DROPLET_STATE = DropletState(r_s=None,
                              m_tot=4.,
                              u=None,
                              v=None,
-                             w=None)
+                             w=None,
+                             x=None,
+                             y=None,
+                             z=None)
 
 LIQUID_STATE = LiquidState(T=None,
                            rho=None,

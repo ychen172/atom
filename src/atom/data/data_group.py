@@ -60,24 +60,34 @@ class FilmState:
 class DropletState:
     """
     State containing droplet information derive from the solution state
-        - contain geometry, mass, and thermal properties
+        - contain geometry, mass, location and velocity
     """
     r_s: float #[m] droplet surface radius
     m_tot: float #[kg] total droplet mass, need to be consistent with radius
     u: float #[m/s] local droplet velocity in x
     v: float #[m/s] ... in y
     w: float #[m/s] ... in z
+    x: float #[m] droplet location
+    y: float #[m]
+    z: float #[m]
 
     @classmethod
-    def construct_from_mass(cls, m_tot: float, liquid_state_lst, mass_frac_lst, u:float, v: float, w: float):
+    def construct_from_mass(cls, m_tot: float, liquid_state_lst: tuple[LiquidState, ...], mass_frac_lst: tuple[float, ...], *, u: float, v: float, w: float, x: float, y: float, z: float):
         """
         Construct the state directly from mass of droplet and shell density
-            liquid_state_lst, mass_frac_lst: ordered from the innermost to the outermost layer
+            
+        Inputs:
+            - m_tot: total droplet mass
+            - liquid_state_lst: tuple[LiquidState, ...], multi-shell properties (list, or other iterable container also works)
+            - mass_frac_lst: tuple[float, ...],          ordered from the innermost to the outermost layer
+            Key args below
+            - u,v,w: droplet velocity
+            - x,y,z: droplet location
         """
         if not (len(liquid_state_lst) == len(mass_frac_lst)):
             raise ValueError('liquid_state_lst and mass_frac_lst need to have matching dimension')
         r_s = ((3/(4*mh.pi))*sum((m_tot * mass_frac_cur)/liquid_state_cur.rho for (mass_frac_cur,liquid_state_cur) in zip(mass_frac_lst,liquid_state_lst)))**(1/3)
-        return cls(r_s=r_s, m_tot=m_tot, u=u, v=v, w=w)
+        return cls(r_s=r_s, m_tot=m_tot, u=u, v=v, w=w, x=x, y=y, z=z)
 
 @dataclass(frozen=True)
 class TransferRates:
@@ -98,7 +108,7 @@ class RHSContext:
     """
     t: float # [s] Current solution time
     liquid_state_lst: tuple[LiquidState, ...] # Multi-shell liquid states (corresponding to the modelled mass fraction list)
-    droplet_state: DropletState # Droplet geometry, total mass, and velocity ... etc
+    droplet_state: DropletState # Droplet geometry, total mass, location, velocity ... etc
     satura_state: SaturaState # Surface state of the droplet
     film_state_dict: dict[str, FilmState] # average film properties at different abstract location (corresponding to the number of fracs from surface requested)
     flow_state: FlowState # Far-field flow thermal and velocity at the droplet location and current time (if applicable)
