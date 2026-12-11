@@ -68,8 +68,8 @@ def droplet_variation_base():
 )
 def test_uniform_droplet_variation(droplet_variation_base, transfer_rates, dmtot_dt_ref, dT_dt_ref):
     droplet_rates = droplet_variation_base.get_rates_of_change(DROPLET_STATE, transfer_rates, (LIQUID_STATE,))
-    assert droplet_rates[STATE_MTOT] == pytest.approx(dmtot_dt_ref, rel=1e-12, abs=0)
-    assert droplet_rates[state_T_build(0)] == pytest.approx(dT_dt_ref, rel=1e-12, abs=0)
+    assert droplet_rates[0] == pytest.approx(dmtot_dt_ref, rel=1e-12, abs=0)
+    assert droplet_rates[1] == pytest.approx(dT_dt_ref, rel=1e-12, abs=0)
 
 def test_liquid_state_length_mismatch(droplet_variation_base):
     with pytest.raises(ValueError, match='Number of shell liquid states'):
@@ -86,12 +86,12 @@ def test_state_names(droplet_variation_base):
     assert droplet_variation_base.get_state_names() == (STATE_MTOT, state_T_build(0)) # one shell
 
 def test_initial_state(droplet_variation_base):
-    assert droplet_variation_base.get_initial_state(TOP_LEVEL_DROPLET_STATE) == {STATE_MTOT: 2., state_T_build(0): 300.}
+    assert droplet_variation_base.get_initial_state(TOP_LEVEL_DROPLET_STATE) == (2., 300.)
 
 def test_initial_state_multi_shell():
     droplet_variation = DropletVariationBase()
     droplet_variation.mass_frac_lst = MASS_FRAC_LST_TWO_SHELLS
-    assert droplet_variation.get_initial_state(TOP_LEVEL_DROPLET_STATE) == {STATE_MTOT: 2., state_T_build(0): 300., state_T_build(1): 300.} # uniform T
+    assert droplet_variation.get_initial_state(TOP_LEVEL_DROPLET_STATE) == (2., 300., 300.) # uniform T
 
 def test_top_level_state_multi_shell():
     droplet_variation = DropletVariationBase()

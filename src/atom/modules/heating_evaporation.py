@@ -36,7 +36,7 @@ class HeatingEvaporation:
         self.state_names = self.droplet_variation.get_state_names() #[tuple[str, ...]] state names
         self.film_fracs = self.film_transfer.film_fracs #[tuple[str, ...]] weighting fractions from surfaces for films
 
-    def get_rates_of_change(self, rhs_context: RHSContext) -> dict[str, float]:
+    def get_rates_of_change(self, rhs_context: RHSContext) -> tuple[float, ...]:
         """
         Rates of change of the solutions states
         
@@ -44,7 +44,7 @@ class HeatingEvaporation:
             - rhs_context: Context or expanded derived state at the current RHS call
         
         Outputs:
-            - time rates of change: [dict[str, float]] time rates of change of the state vector
+            - time rates of change: tuple[float, ...] time rates of change matching the state vector
         """
         #### Get film mass and heat transfer rates
         transfer_rates = self.film_transfer.film_transfer(rhs_context.droplet_state, rhs_context.flow_state, rhs_context.satura_state, rhs_context.film_state_dict) #[TransferRates]
@@ -52,7 +52,7 @@ class HeatingEvaporation:
         #### Get rates of changes
         return self.droplet_variation.get_rates_of_change(rhs_context.droplet_state, transfer_rates, rhs_context.liquid_state_lst)
 
-    def get_initial_state(self, top_level_droplet_state: TopLevelDropletState) -> dict[str, float]:
+    def get_initial_state(self, top_level_droplet_state: TopLevelDropletState) -> tuple[float, ...]:
         """
         Based on an universal top-level droplet state, create current model-specific initial condition for the current share of solution state
 
@@ -60,7 +60,7 @@ class HeatingEvaporation:
             - top_level_droplet_state: top-level droplet state to derive initial condition
         
         Outputs:
-            - Initial conditions: [dict[str, float]] initial conditions for the state vector
+            - Initial conditions: tuple[float, ...] initial conditions for the state vector, same order
         """
         return self.droplet_variation.get_initial_state(top_level_droplet_state)
 

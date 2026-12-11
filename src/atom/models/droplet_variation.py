@@ -55,7 +55,7 @@ class DropletVariationBase:
         """
         return (Hdot_in_net_i - liquid_state_i.h * dmi_dt)/(mi * liquid_state_i.cp) #[K/s]
 
-    def get_rates_of_change(self, droplet_state: DropletState, transfer_rates: TransferRates, liquid_state_lst: tuple[LiquidState, ...]) -> dict[str, float]:
+    def get_rates_of_change(self, droplet_state: DropletState, transfer_rates: TransferRates, liquid_state_lst: tuple[LiquidState, ...]) -> tuple[float, ...]:
         """
         Get dmtot/dt and dTi/dt rates of change for the droplet and shells
             - Generalized to multi-shell
@@ -67,7 +67,7 @@ class DropletVariationBase:
             liquid_state_lst: tuple of liquid states for each shell of the droplet
         
         Outputs:
-            time rates of change: [dict[str, float]] time rates of change of the state vector
+            time rates of change: tuple[float, ...] time rates of change of the state vector, same order
         """
         #### Sanity check
         if not(len(liquid_state_lst)==len(self.mass_frac_lst)):
@@ -87,7 +87,7 @@ class DropletVariationBase:
                                                                      Hdot_in_net_lst[i_shell], self.mass_frac_lst[i_shell]*dmtot_dt))
 
         #### Return rhs corresponding to the state
-        return dict(zip(self.get_state_names(), (dmtot_dt,)+tuple(dT_dt_lst), strict=True)) #[dict[str,value]] Time rates of change of the state vector
+        return (dmtot_dt,)+tuple(dT_dt_lst) #tuple[float, ...] Time rates of change of the state vector
 
     def get_state_names(self) -> tuple[str, ...]:
         """
@@ -100,7 +100,7 @@ class DropletVariationBase:
         """
         return (STATE_MTOT,) + tuple(state_T_build(i) for i in range(len(self.mass_frac_lst)))
 
-    def get_initial_state(self, top_level_droplet_state: TopLevelDropletState) -> dict[str, float]:
+    def get_initial_state(self, top_level_droplet_state: TopLevelDropletState) -> tuple[float, ...]:
         """
         Based on an universal top-level droplet state, create current model-specific initial condition for the current share of solution state
             - Generalized to multi-shell
@@ -110,11 +110,11 @@ class DropletVariationBase:
             - top_level_droplet_state: top-level droplet state to derive initial condition
         
         Outputs:
-            - Initial condition: [dict[str, float]] initial conditions for the state vector
+            - Initial condition: tuple[float, ...]: initial conditions matching the state vector
         """
 
         #### Return total mass and uniform temperature split
-        return dict(zip(self.get_state_names(), (top_level_droplet_state.m_tot,) + (top_level_droplet_state.T,)*len(self.mass_frac_lst), strict=True)) #[dict[str,value]] Initial state vector
+        return (top_level_droplet_state.m_tot,) + (top_level_droplet_state.T,)*len(self.mass_frac_lst) #tuple[float, ...] Initial state vector
 
     def get_top_level_state(self, cpl: CoolPropLiquid, droplet_state: DropletState, liquid_state_lst: tuple[LiquidState, ...], flow_state: FlowState) -> dict[str, float]:
         """

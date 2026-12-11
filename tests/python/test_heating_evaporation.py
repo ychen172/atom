@@ -23,8 +23,7 @@ M_TOT = 100.
 T, P = 500., 2e5 # Round trip liquid condition
 CP = 2.
 H = 5.
-RATES_REF = {STATE_MTOT: -MDOT_VS_OUT_REF,
-             state_T_build(0): (HDOT_S_NET_IN_REF + H*MDOT_VS_OUT_REF)/(M_TOT*CP)} # = 7.8787...
+RATES_REF = (-MDOT_VS_OUT_REF, (HDOT_S_NET_IN_REF + H*MDOT_VS_OUT_REF)/(M_TOT*CP)) # = 7.8787...
 
 #Test conditions
 LIQUID_STATE_LST = (LiquidState(T=None,
@@ -103,6 +102,6 @@ def test_top_level_round_trip(heating_evaporation, cpl):
     top_level_droplet_state = TopLevelDropletState(t=0., m_tot=M_TOT, T=T, x=None, y=None, z=None, u=None, v=None, w=None)
     initial_state = heating_evaporation.get_initial_state(top_level_droplet_state)
     rhs_context = replace(RHS_CONTEXT,
-                          liquid_state_lst=(cpl.liquid_update(initial_state[state_T_build(0)], P),),
+                          liquid_state_lst=(cpl.liquid_update(initial_state[1], P),),
                           flow_state=replace(FLOW_STATE, P=P))
     assert heating_evaporation.get_top_level_state(rhs_context) == pytest.approx({TOP_MTOT: M_TOT, TOP_T: T}, rel=1e-10, abs=0)
