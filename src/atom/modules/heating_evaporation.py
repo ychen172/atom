@@ -17,6 +17,7 @@ class HeatingEvaporation:
         - cpl: liquid properties provider
         - film_fracs: [tuple[string]] fractions from surfaces for films
         - state_names: [tuple[strings]] state names corresponding to the time rates of change computed
+        - mass_frac_lst: tuple[float, ...]  droplet shells' mass fractions from inside out
     """
 
     def __init__(self, droplet_variation: DropletVariationBase, film_transfer: FilmTransferBase, cpl: CoolPropLiquid):
@@ -34,6 +35,7 @@ class HeatingEvaporation:
         self.cpl = cpl
         #### Parameters for context
         self.state_names = self.droplet_variation.get_state_names() #[tuple[str, ...]] state names
+        self.mass_frac_lst = self.droplet_variation.mass_frac_lst #tuple[float, ...] droplet shells' mass fractions from inside out
         self.film_fracs = self.film_transfer.film_fracs #[tuple[str, ...]] weighting fractions from surfaces for films
 
     def get_rates_of_change(self, rhs_context: RHSContext) -> tuple[float, ...]:
