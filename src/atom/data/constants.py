@@ -7,6 +7,9 @@ T_H_DATUM, P_H_DATUM = 400, 1000 # [K], [Pa]: Use to set common gas phase enthal
 
 #### ODE state variables
 STATE_MTOT = 'm_tot' #Total mass of the droplet
+STATE_X, STATE_Y, STATE_Z = 'x', 'y', 'z'
+STATE_U, STATE_V, STATE_W = 'u', 'v', 'w'
+
 # Prefix functions
 _STATE_T_PREFIX = 'T_' #Temperature in different shell. e.g. T_0 for the innermost layer
 def state_T_build(i:int)->str:
