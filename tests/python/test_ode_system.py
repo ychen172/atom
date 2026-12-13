@@ -1,0 +1,258 @@
+"""
+Test the ODE system input/output with fictitious providers and modules
+    - no Cantera or CoolProp: fake liquid provider, fake film calculator, fake flow field
+"""
+
+import numpy as np
+import pytest
+from dataclasses import asdict
+
+from atom.assemblies.ode_system import ODESystem
+from atom.data.constants import STATE_MTOT, state_T_build, STATE_X, STATE_Y, STATE_Z, STATE_U, STATE_V, STATE_W
+from atom.data.constants import FILM_1_3, FILM_1_2, TOP_MTOT, TOP_T, TOP_X, TOP_Y, TOP_Z, TOP_U, TOP_V, TOP_W
+from atom.data.data_group import FilmState, FlowState, LiquidState, SaturaState, TopLevelDropletState
+
+#Test conditions
+HEATEVAP_STATE_NAMES = (STATE_MTOT, state_T_build(0), state_T_build(1))
+HEATEVAP_MASS_FRAC_LST = (0.25, 0.75) # inner, outer
+MOTION_STATE_NAMES = (STATE_X, STATE_Y, STATE_Z, STATE_U, STATE_V, STATE_W)
+
+#### Fictitious providers
+class FakeFlowField:
+    def get_flow_state(self, t, x, y, z):
+        """
+        Return velocity corresponding to x, y, z
+        """
+        return FlowState(T=700., P=2e5, Xi_vap=0.0, u=x, v=y, w=z) # location echoed as velocity
+
+class FakeLiquid:
+    """
+    Only temperature will be corresponding to input values
+    """
+    def liquid_update(self, T, P):
+        return LiquidState(T=T, rho=3., cp=1., h=2., drho_dT=3., k=4., mu=5.)
+
+    def satura_update(self, T):
+        return SaturaState(T_surf=T, P_vap=1., h_vap=2., sig=3.)
+
+class FakeGas:
+    """
+    Placeholder
+    """
+    def __init__(self):
+        self.number = 1.0
+
+class FakeFilmCalculator:
+    def __init__(self, ctg):
+        self.ctg = ctg
+
+    def get_film_state(self, sat_state=None, flo_state=None, frac_from_surf=None):
+        return FilmState(frac_from_surf=frac_from_surf, Xi_vap_surf=1., T=2., Xi_vap=3., B_M=4.,
+                         mu=5., rho=6., k=7., cp=8., D=9., Pr=10., Sc=11., cp_vap=12.)
+
+@pytest.fixture(autouse=True)
+def fake_film_calculator(monkeypatch):
+    monkeypatch.setattr('atom.assemblies.ode_system.FilmCalculator', FakeFilmCalculator) # ODESystem builds its own film calculator
+
+#### Modules
+class FakeHeatingAndEvaporation:
+    """
+    Two-shell heating and evaporation
+        m_tot, T_0, T_1
+    """
+    state_names = HEATEVAP_STATE_NAMES
+    mass_frac_lst = HEATEVAP_MASS_FRAC_LST
+    film_fracs = (FILM_1_3,)
+
+    def get_rates_of_change(self, rhs_context):
+        """
+        Rate of change use (dm_tot/dt = r_s, dT_0/dt = T0, dT_1/dt = T1)
+        """
+        return (rhs_context.droplet_state.r_s, rhs_context.liquid_state_lst[0].T, rhs_context.liquid_state_lst[1].T)
+
+    def get_initial_state(self, top_level_droplet_state):
+        """
+        Initial state (m_tot, T, T) uniform temperature
+        """
+        return (top_level_droplet_state.m_tot, top_level_droplet_state.T, top_level_droplet_state.T)
+
+    def get_top_level_state(self, rhs_context):
+        """
+        Top-level state: (m_tot, T1)
+        """
+        return {TOP_MTOT: rhs_context.droplet_state.m_tot, TOP_T: rhs_context.liquid_state_lst[1].T}
+
+class FakeMotion:
+    """
+    Motion
+        x, y, z, u, v, w
+    """
+    state_names = MOTION_STATE_NAMES
+    film_fracs = (FILM_1_3, FILM_1_2)
+
+    def get_rates_of_change(self, rhs_context):
+        """
+        dx/dt = x, ... du/dt = u, ...
+        """
+        return (rhs_context.droplet_state.x, rhs_context.droplet_state.y, rhs_context.droplet_state.z, rhs_context.droplet_state.u, rhs_context.droplet_state.v, rhs_context.droplet_state.w)
+
+    def get_initial_state(self, top_level_droplet_state):
+        """
+        x, y, z, u, v, w
+        """
+        return (top_level_droplet_state.x, top_level_droplet_state.y, top_level_droplet_state.z, top_level_droplet_state.u, top_level_droplet_state.v, top_level_droplet_state.w)
+
+    def get_top_level_state(self, rhs_context):
+        """
+        x, y, z, u, v, w
+        """
+        return {TOP_X: rhs_context.droplet_state.x, TOP_Y: rhs_context.droplet_state.y, TOP_Z: rhs_context.droplet_state.z,
+                TOP_U: rhs_context.droplet_state.u, TOP_V: rhs_context.droplet_state.v, TOP_W: rhs_context.droplet_state.w}
+
+#### 1. Setup
+def test_init_attributes():
+    """
+    Test the basic attributes can be loaded in from initialization
+    """
+    ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
+    assert asdict(ode_system.flow_field.get_flow_state(0.,1.,2.,3.)) == pytest.approx({'T':700., 'P':2e5, 'Xi_vap':0.0, 'u':1., 'v':2., 'w':3.}, rel=1e-8, abs=0)
+    assert asdict(ode_system.cpl.liquid_update(1.,0)) == pytest.approx({'T':1., 'rho':3., 'cp':1., 'h':2., 'drho_dT':3., 'k':4., 'mu':5.}, rel=1e-8, abs=0)
+    assert ode_system.ctg.number == 1.0
+    assert asdict(ode_system.film_calculator.get_film_state(frac_from_surf=1/4)) == pytest.approx({'frac_from_surf':1/4, 'Xi_vap_surf':1., 'T':2., 'Xi_vap':3., 'B_M':4.,
+                                                            'mu':5., 'rho':6., 'k':7., 'cp':8., 'D':9., 'Pr':10., 'Sc':11., 'cp_vap':12.}, rel=1e-8, abs=0)
+    assert ode_system.modules[0].state_names == HEATEVAP_STATE_NAMES
+    assert ode_system.modules[1].state_names == MOTION_STATE_NAMES
+    assert ode_system.state_map == {STATE_MTOT:0, state_T_build(0):1, state_T_build(1):2, STATE_X:3, STATE_Y:4, STATE_Z:5, STATE_U:6, STATE_V:7, STATE_W:8}
+    assert set(ode_system.film_fracs) == set({FILM_1_3, FILM_1_2})
+    assert ode_system.mass_frac_lst == HEATEVAP_MASS_FRAC_LST
+    assert tuple(ode_system.T_indices) == (1, 2)
+
+def test_init_defaults():
+    """
+    Test if only having modules with no mass fraction requested, warnings will be reported and temperature indices will be consistent.
+    """
+    with pytest.warns(UserWarning, match='mass fraction'):
+        ode_system = ODESystem((FakeMotion(),), FakeFlowField(), FakeLiquid(), FakeGas())
+    assert ode_system.mass_frac_lst is None
+    assert len(ode_system.T_indices) == 0
+
+#### 2. Methods
+def test_context_from_state():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
+    context = ode_system.get_context(1.,np.array([0,1,2,3,4,5,6,7,8.]), None)
+    assert context.t == 1.0
+    assert context.liquid_state_lst == (LiquidState(T=1., rho=3., cp=1., h=2., drho_dT=3., k=4., mu=5.), LiquidState(T=2., rho=3., cp=1., h=2., drho_dT=3., k=4., mu=5.))
+    assert context.droplet_state.m_tot == 0
+    assert context.droplet_state.r_s == 0
+    assert context.satura_state.T_surf == 2
+    assert context.film_state_dict[FILM_1_3].frac_from_surf == pytest.approx(1/3, rel=1e-8, abs=0)
+    assert context.flow_state == FlowState(T=700., P=2e5, Xi_vap=0.0, u=3, v=4, w=5)
+
+def test_context_kinematics_fallback():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(),), FakeFlowField(), FakeLiquid(), FakeGas())
+    context = ode_system.get_context(1.,np.array([0,1,2]), TopLevelDropletState(t=1., m_tot=0.5, T=2.5, x=3., y=4., z=5., u=6., v=7., w=8.))
+    assert (context.droplet_state.u,context.droplet_state.v,context.droplet_state.w) == pytest.approx((6,7,8),rel=1e-8, abs=0)
+    assert (context.droplet_state.x,context.droplet_state.y,context.droplet_state.z) == pytest.approx((3,4,5),rel=1e-8, abs=0)
+    assert (context.droplet_state.m_tot,context.liquid_state_lst[0].T,context.liquid_state_lst[1].T) == pytest.approx((0,1,2),rel=1e-8, abs=0)
+    assert len(context.liquid_state_lst) == 2
+
+def test_context_thermal_fallback():
+    with pytest.warns(UserWarning, match='mass fraction'):
+        ode_system = ODESystem((FakeMotion(),), FakeFlowField(), FakeLiquid(), FakeGas())
+    context = ode_system.get_context(1.,np.array([3,4,5,6,7,8.]), TopLevelDropletState(t=1.,m_tot=10.,T=20., x=3.5, y=4.5, z=5.5, u=6.5, v=7.5, w=8.5))
+    assert (context.droplet_state.u,context.droplet_state.v,context.droplet_state.w) == pytest.approx((6,7,8),rel=1e-8, abs=0)
+    assert (context.droplet_state.x,context.droplet_state.y,context.droplet_state.z) == pytest.approx((3,4,5),rel=1e-8, abs=0)
+    assert (context.droplet_state.m_tot,context.liquid_state_lst[0].T) == pytest.approx((10,20),rel=1e-8, abs=0)
+    assert len(context.liquid_state_lst) == 1
+
+def test_initial_state():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(),FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
+    initial = ode_system.get_initial_state(TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+    assert initial == (0,2,2,3,4,5,6,7,8.)
+
+def test_rates_of_change():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(),FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
+    rates_of_change = ode_system.get_rates_of_change(20, np.array([0,2,2,3,4,5,6,7,8.]), TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+    assert rates_of_change == pytest.approx((0., 2., 2., 3., 4., 5., 6., 7., 8.), rel=1e-12)
+
+def test_top_level_state():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(),FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
+    top_level_state = ode_system.get_top_level_state(99, np.array([7,8,9,10,11,12,13,14,15]), TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+    assert asdict(top_level_state) == pytest.approx({'t':99, 'm_tot':7, 'T':9, 'x':10, 'y':11, 'z':12, 'u':13, 'v':14, 'w':15},rel=1e-8, abs=0)
+
+def test_top_level_state_carry_over():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(),), FakeFlowField(), FakeLiquid(), FakeGas())
+    top_level_state = ode_system.get_top_level_state(99, np.array([7,8,9]), TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+    assert asdict(top_level_state) == pytest.approx({'t':99, 'm_tot':7, 'T':9, 'x':3, 'y':4, 'z':5, 'u':6, 'v':7, 'w':8},rel=1e-8, abs=0)
+
+class UndefinedFilm:
+    state_names = MOTION_STATE_NAMES
+    film_fracs = (FILM_1_3, 'Undefined')
+
+class DuplicatedMassFrac:
+    state_names = MOTION_STATE_NAMES
+    mass_frac_lst = HEATEVAP_MASS_FRAC_LST
+
+class MoreTemperature:
+    state_names = (STATE_MTOT, state_T_build(0), state_T_build(1), state_T_build(2))
+    mass_frac_lst = (0.25, 0.75)
+    film_fracs = (FILM_1_3,)
+
+class FewerTemperature:
+    state_names = (STATE_MTOT, state_T_build(0))
+    mass_frac_lst = (0.25, 0.75)
+    film_fracs = (FILM_1_3,)
+
+#### 3. Error catching
+@pytest.mark.parametrize(
+        'modules, match',
+        [((FakeHeatingAndEvaporation(), FakeHeatingAndEvaporation()), 'overlapping'),
+         (()                                                        , 'At least one module'),
+         ((UndefinedFilm(), )                                       , 'not declared'),
+         ((FakeHeatingAndEvaporation(), DuplicatedMassFrac())       , 'more than one module'),
+         ((MoreTemperature(),)                                      , 'more shell temperature'),
+         ((FewerTemperature(),)                                     , 'not in state_map')],
+        ids=['state_overlap', 'no_module', 'unknown_film', 'two_mass_frac', 'too_many_T', 'too_few_T']
+)
+def test_init_errors(modules, match):
+    with pytest.raises(ValueError, match=match):
+        ODESystem(modules, FakeFlowField(), FakeLiquid(), FakeGas())
+
+class InitialStateMisMatchSize:
+    state_names = HEATEVAP_STATE_NAMES
+    mass_frac_lst = HEATEVAP_MASS_FRAC_LST
+    film_fracs = (FILM_1_3,)
+
+    def get_initial_state(self, top_level_droplet_state):
+        return (top_level_droplet_state.m_tot, top_level_droplet_state.T, top_level_droplet_state.T, top_level_droplet_state.T)
+
+def test_initial_state_length_error():
+    ode_system = ODESystem((InitialStateMisMatchSize(),), FakeFlowField(), FakeLiquid(), FakeGas())
+    with pytest.raises(ValueError, match='initial state'):
+        ode_system.get_initial_state(TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+
+class RatesOfChangeMisMatchSize:
+    state_names = HEATEVAP_STATE_NAMES
+    mass_frac_lst = HEATEVAP_MASS_FRAC_LST
+    film_fracs = (FILM_1_3,)
+
+    def get_rates_of_change(self, rhs_context):
+        return (rhs_context.droplet_state.r_s, rhs_context.liquid_state_lst[0].T, rhs_context.liquid_state_lst[1].T, rhs_context.liquid_state_lst[1].T)
+
+def test_rates_length_error():
+    ode_system = ODESystem((RatesOfChangeMisMatchSize(),), FakeFlowField(), FakeLiquid(), FakeGas())
+    with pytest.raises(ValueError, match='rates of change'):
+        ode_system.get_rates_of_change(1.0, np.array([0., 2., 2.]), TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+
+class FakeMotionOverWriteMTOT:
+    state_names = MOTION_STATE_NAMES
+    film_fracs = (FILM_1_3, FILM_1_2)
+    def get_top_level_state(self, rhs_context):
+        return {TOP_X: rhs_context.droplet_state.x, TOP_Y: rhs_context.droplet_state.y, TOP_Z: rhs_context.droplet_state.z,
+                TOP_U: rhs_context.droplet_state.u, TOP_V: rhs_context.droplet_state.v, TOP_W: rhs_context.droplet_state.w,
+                TOP_MTOT: 1.0}
+
+def test_top_level_overlap_error():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotionOverWriteMTOT()), FakeFlowField(), FakeLiquid(), FakeGas())
+    with pytest.raises(ValueError, match='repeated'):
+        ode_system.get_top_level_state(1.,np.array([0,1,2,3,4,5,6,7,8.]), TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
