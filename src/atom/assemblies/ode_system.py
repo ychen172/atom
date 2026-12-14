@@ -22,12 +22,13 @@ class ODESystem:
         - Only one module is allowed to define mass_frac_lst
         - Ensure that each top-level state attribute can only be regenerated from one module
         - cpl must be constructed with construct_with_ctg_datum from the same ctg to ensure passing of vapor to gas enthalpy
-        
+
     Attributes:
         - flow_field: FlowField instance to allow sampling of flow state
         - cpl, ctg: Liquid and gas data providers (cpl must be constructed with same datum. As above.)
         - film_calculator: Derived film data provider
         - modules: list or tuple of modules: The different modules utilized
+        - state_index_breakpoints: tuple[int, ...] breakpoint indices from the state vector to extract per module slice of solution state. E.g. 2 var + 3 var -> [0, 2, 5]. Ordered.
         - state_map: dict[str, int]: mapping the state variable names to the positions in the state vector
         - film_fracs: tuple[str, ...]: union of film fractions needed by all modules used. Default to empty.
         - mass_frac_lst: tuple[float, ...] droplet shells' mass fractions from inside out. Default to None for uniform droplet.
@@ -40,6 +41,7 @@ class ODESystem:
         - get_rates_of_change(RHSContext) -> tuple[float, ...]: required. Match with state_names.
         - get_initial_state(TopLevelDropletState) -> tuple[float, ...]: required. Match with state_names.
         - get_top_level_state(RHSContext) -> dict[str, float]: required. At least an empty dictionary.
+        - get_events() -> tuple[event function, ...]: required. At least return an empty tuple if no event from the current module.
 
     """
 
@@ -67,8 +69,11 @@ class ODESystem:
             raise ValueError('At least one module needs to be provided for ODE system')
         # Create state name -> position index mapping (No state-attribute overlapping allowed)
         state_names = ()
+        self.state_index_breakpoints = [int(0)] # tuple[int, ...] breakpoint indices from the total state vector to extract per-module state vector
         for module in modules:
             state_names += module.state_names # tuple[str, ...]
+            self.state_index_breakpoints.append(int(self.state_index_breakpoints[-1]+len(module.state_names)))
+        self.state_index_breakpoints = tuple(self.state_index_breakpoints) # E.g. 2 vars + 3 vars -> [0, 2, 5]
         if len(state_names) != len(set(state_names)): #Check for no overlapping
             raise ValueError(f'There are state names overlapping between modules: {state_names}')
         self.state_map = dict(zip(state_names, range(len(state_names)))) #dict[str,int] Mapping from state name (str) to the index in the state vector (Used to build context)
@@ -234,3 +239,37 @@ class ODESystem:
                 raise ValueError(f'Top-level solution state {overlap_top_level_state_attributes} are repeated set by more than one module')
             top_level_state_dict = top_level_state_dict | top_level_state_cur
         return replace(top_level_droplet_state_def, **top_level_state_dict)
+
+    def get_events(self) -> tuple:
+        """
+        Collect the events from all modules used
+
+        Outputs:
+            - System events: all events from the current ode system
+        """
+        #### Create wrappers around each module event
+        events = [] # All system events
+        for (idx_module, module) in enumerate(self.modules):
+            for event_raw_cur in module.get_events():
+                # process raw event to take system-level state
+                def event_cur(t: float, state: np.ndarray, top_level_droplet_state_ini: TopLevelDropletState, event_raw_cur=event_raw_cur, idx_module=idx_module) -> float:
+                    """
+                    Wrapper around event of each module to accept system-level state
+
+                    Inputs:
+                        - t: current simulation time.
+                        - state: current system-level solution state.  Same order and size as self.state_map.
+                        - top_level_droplet_state_ini: initial top-level droplet state from the start of ode integration.
+                        Stored function parameters
+                        - event_raw_cur: based function
+                        - idx_module: index for solution vector extraction
+                    
+                    Outputs:
+                        - Event threshold: value returned by the wrapped module event (crossing direction set by its direction attribute)
+                    """
+                    #### Wrapper using split-up solution state
+                    return event_raw_cur(t, state[self.state_index_breakpoints[idx_module]:self.state_index_breakpoints[idx_module+1]], top_level_droplet_state_ini)
+                event_cur.terminal = event_raw_cur.terminal
+                event_cur.direction = event_raw_cur.direction
+                events.append(event_cur)
+        return tuple(events)

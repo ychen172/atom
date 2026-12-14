@@ -11,6 +11,7 @@ import pytest
 from atom.data.constants import STATE_MTOT, state_T_build, TOP_MTOT, TOP_T
 from atom.data.data_group import DropletState, FlowState, LiquidState, TopLevelDropletState, TransferRates
 from atom.models.droplet_variation import DropletVariationBase
+import numpy as np
 
 #Test conditions: m_tot = 4, cp = 2, h = 5 (h_vap = 11 used to build Hdot_s_net_in = Qdot_s_in - 11*mdot)
 DROPLET_STATE = DropletState(r_s=None,
@@ -51,6 +52,8 @@ FLOW_STATE = FlowState(T=None, P=None, Xi_vap=None, u=None, v=None, w=None)
 
 MASS_FRAC_LST_TWO_SHELLS = (0.25, 0.75) # inner, outer
 
+MIN_DROPLET_MASS_THRESHOLD = 10.0
+
 class LinearLiquidStub:
     """
     Stand-in for CoolPropLiquid: T = h, so the averaged T is the mass averaged h
@@ -60,7 +63,7 @@ class LinearLiquidStub:
 
 @pytest.fixture(scope='module')
 def droplet_variation_base():
-    return DropletVariationBase()
+    return DropletVariationBase(MIN_DROPLET_MASS_THRESHOLD)
 
 @pytest.mark.parametrize(
         'transfer_rates, dmtot_dt_ref, dT_dt_ref',
@@ -83,7 +86,7 @@ def test_net_heat_length_mismatch():
         def _get_list_of_net_heat_transfer_in(self, droplet_state, transfer_rates, liquid_state_lst):
             return (1., 2.) # two values for one shell
     with pytest.raises(ValueError, match='Number of computed shell net heat'):
-        TwoValueHook().get_rates_of_change(DROPLET_STATE, TRANSFER_RATES_HEATING, (LIQUID_STATE,))
+        TwoValueHook(MIN_DROPLET_MASS_THRESHOLD).get_rates_of_change(DROPLET_STATE, TRANSFER_RATES_HEATING, (LIQUID_STATE,))
 
 def test_state_names(droplet_variation_base):
     assert droplet_variation_base.get_state_names() == (STATE_MTOT, state_T_build(0)) # one shell
@@ -92,13 +95,23 @@ def test_initial_state(droplet_variation_base):
     assert droplet_variation_base.get_initial_state(TOP_LEVEL_DROPLET_STATE) == (2., 300.)
 
 def test_initial_state_multi_shell():
-    droplet_variation = DropletVariationBase()
+    droplet_variation = DropletVariationBase(MIN_DROPLET_MASS_THRESHOLD)
     droplet_variation.mass_frac_lst = MASS_FRAC_LST_TWO_SHELLS
     assert droplet_variation.get_initial_state(TOP_LEVEL_DROPLET_STATE) == (2., 300., 300.) # uniform T
 
 def test_top_level_state_multi_shell():
-    droplet_variation = DropletVariationBase()
+    droplet_variation = DropletVariationBase(MIN_DROPLET_MASS_THRESHOLD)
     droplet_variation.mass_frac_lst = MASS_FRAC_LST_TWO_SHELLS
     liquid_state_lst = (replace(LIQUID_STATE, h=300.), replace(LIQUID_STATE, h=400.))
     top_level_state = droplet_variation.get_top_level_state(LinearLiquidStub(), DROPLET_STATE, liquid_state_lst, FLOW_STATE)
     assert top_level_state == pytest.approx({TOP_MTOT: 4., TOP_T: 375.}, rel=1e-12, abs=0) # 0.25*300 + 0.75*400
+
+def test_event_catch_small_droplet(droplet_variation_base):
+    """Test the droplet variation event, catch small droplet."""
+    assert droplet_variation_base.event_catch_small_droplet(0, np.array([MIN_DROPLET_MASS_THRESHOLD+1]), None) == 1
+    assert (droplet_variation_base.event_catch_small_droplet.terminal,
+            droplet_variation_base.event_catch_small_droplet.direction) == (True, -1)
+
+def test_negative_min_droplet_mass_error():
+    with pytest.raises(ValueError, match='larger than 0'):
+        DropletVariationBase(-10.0)

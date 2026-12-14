@@ -82,6 +82,17 @@ class FakeHeatingAndEvaporation:
         """
         return {TOP_MTOT: rhs_context.droplet_state.m_tot, TOP_T: rhs_context.liquid_state_lst[1].T}
 
+    def get_events(self):
+        def event_1(t, state, context):
+            return state[0]+state[1]
+        def event_2(t, state, context):
+            return state[0]+state[2]
+        event_1.terminal=False
+        event_1.direction=-1
+        event_2.terminal=False
+        event_2.direction=1
+        return (event_1, event_2) # event 1: m+T0, event 2: m+T1
+
 class FakeMotion:
     """
     Motion
@@ -108,6 +119,17 @@ class FakeMotion:
         """
         return {TOP_X: rhs_context.droplet_state.x, TOP_Y: rhs_context.droplet_state.y, TOP_Z: rhs_context.droplet_state.z,
                 TOP_U: rhs_context.droplet_state.u, TOP_V: rhs_context.droplet_state.v, TOP_W: rhs_context.droplet_state.w}
+
+    def get_events(self):
+        def event_1(t, state, context):
+            return t+14
+        def event_2(t, state, context):
+            return state[0]+state[5]
+        event_1.terminal=True
+        event_1.direction=-1
+        event_2.terminal=True
+        event_2.direction=1
+        return (event_1, event_2) # event 1: t+14, event 2: x+w
 
 #### 1. Setup
 def test_init_attributes():
@@ -185,6 +207,18 @@ def test_top_level_state_carry_over():
     top_level_state = ode_system.get_top_level_state(99, np.array([7,8,9]), TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
     assert asdict(top_level_state) == pytest.approx({'t':99, 'm_tot':7, 'T':9, 'x':3, 'y':4, 'z':5, 'u':6, 'v':7, 'w':8},rel=1e-8, abs=0)
 
+def test_get_events():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
+    events = ode_system.get_events()
+    assert len(events) == 4
+    assert (events[0](1.1,np.array([0,1,2,3,4,5,6,7,8.]),None),
+            events[1](1.1,np.array([0,1,2,3,4,5,6,7,8.]),None),
+            events[2](1.1,np.array([0,1,2,3,4,5,6,7,8.]),None),
+            events[3](1.1,np.array([0,1,2,3,4,5,6,7,8.]),None)) == (1,2,15.1,11)
+    assert (events[0].terminal,events[1].terminal,events[2].terminal,events[3].terminal) == (False, False, True, True)
+    assert (events[0].direction,events[1].direction,events[2].direction,events[3].direction) == (-1, 1, -1, 1)
+
+#### 3. Error catching
 class UndefinedFilm:
     state_names = MOTION_STATE_NAMES
     film_fracs = (FILM_1_3, 'Undefined')
@@ -203,7 +237,6 @@ class FewerTemperature:
     mass_frac_lst = (0.25, 0.75)
     film_fracs = (FILM_1_3,)
 
-#### 3. Error catching
 @pytest.mark.parametrize(
         'modules, match',
         [((FakeHeatingAndEvaporation(), FakeHeatingAndEvaporation()), 'overlapping'),

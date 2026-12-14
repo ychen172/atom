@@ -5,6 +5,7 @@ Compute droplet variation due to film transfer of mass and enthalpy
 from atom.data.data_group import LiquidState, TransferRates, DropletState, TopLevelDropletState, FlowState
 from atom.data.constants import STATE_MTOT,state_T_build,TOP_MTOT,TOP_T
 from atom.providers.cool_prop_liquid import CoolPropLiquid
+import numpy as np
 
 class DropletVariationBase:
     """
@@ -12,19 +13,26 @@ class DropletVariationBase:
         - Only size and temperature, but not velocity and location
         - Assume fixed mass fraction distribution for the shells throughout the simulation
         - Base class contain method for a single shell uniform temperature model
-    
+
     Attributes:
         - mass_frac_lst: instance attributes: match with number of shells
     """
 
-    def __init__(self):
+    def __init__(self, m_tot_min: float):
         """
         Initialize the mass fraction list for the ode system to create context (e.g. how many shell liquid states are needed)
             - Multi-shell version need special design
             - Current model is only for single shell with no additional number of shell input
+
+        Inputs:
+            - m_tot_min: minimum droplet mass to trigger the stopping event for the integrator
         """
         #### Single shell uniform temperature model in this base class
         self.mass_frac_lst = (1.0,) #per-shell mass fraction: single shell takes full mass
+        #### Log in minimum droplet mass threshold
+        self.m_tot_min = m_tot_min # float: minimum droplet mass to trigger the stopping event for the integrator [kg]
+        if self.m_tot_min <= 0.0:
+            raise ValueError(f'Minimum droplet mass {self.m_tot_min} has to be larger than 0')
 
     def _get_total_mass_change_rate(self, mdot_out_net: float) -> float:
         """
@@ -155,3 +163,32 @@ class DropletVariationBase:
             Hdot_in_net_lst: [W]: net heat transfer into each droplet shell
         """
         return (transfer_rates.Hdot_s_net_in,)
+
+    def event_catch_small_droplet(self, t: float, state: np.ndarray, top_level_droplet_state_ini: TopLevelDropletState) -> float:
+        """
+        Integration event: when droplet mass lower than certain threshold, terminate the solution process.
+            - Multi-shell versions may need special design
+            - state[0] is the current droplet mass
+
+        Inputs:
+            - t: current simulation time.
+            - state: current model-level solution state.  Same order and size as self.get_state_names.
+            - top_level_droplet_state_ini: initial top-level droplet state from the start of ode integration.
+            
+        Output:
+            - Event threshold: Crossing from positive to negative means droplet mass drops below threshold value.
+        """
+        return state[0] - self.m_tot_min
+    event_catch_small_droplet.terminal = True
+    event_catch_small_droplet.direction = -1
+
+    def get_events(self) -> tuple:
+        """
+        Collect all model-level events used
+            - Multi-shell versions may need different events for collection
+            - All events take the same three-element inputs as the ode-system-level rate-of-change calculation
+            
+        Outputs:
+            - model events: all events from the current model
+        """
+        return (self.event_catch_small_droplet, )

@@ -6,6 +6,7 @@ from atom.data.data_group import RHSContext, TopLevelDropletState
 from atom.models.film_transfer import FilmTransferBase
 from atom.models.droplet_variation import DropletVariationBase
 from atom.providers.cool_prop_liquid import CoolPropLiquid
+import numpy as np
 
 class HeatingEvaporation:
     """
@@ -34,7 +35,7 @@ class HeatingEvaporation:
         self.film_transfer = film_transfer
         self.cpl = cpl
         #### Parameters for context
-        self.state_names = self.droplet_variation.get_state_names() #[tuple[str, ...]] state names
+        self.state_names = self.droplet_variation.get_state_names() #tuple[str, ...] state names. In this modules, state is fully from the droplet variation model.
         self.mass_frac_lst = self.droplet_variation.mass_frac_lst #tuple[float, ...] droplet shells' mass fractions from inside out
         self.film_fracs = self.film_transfer.film_fracs #[tuple[str, ...]] weighting fractions from surfaces for films
 
@@ -77,3 +78,36 @@ class HeatingEvaporation:
             - Part of top-level droplet state: dict[str, float], key mapping
         """
         return self.droplet_variation.get_top_level_state(self.cpl, rhs_context.droplet_state, rhs_context.liquid_state_lst, rhs_context.flow_state)
+
+    def get_events(self) -> tuple:
+        """
+        Collect the events from all models used
+
+        Outputs:
+            - Module events: all events from the current module
+        """
+        #### Create wrappers around each model event (Only droplet variation in this module)
+        events = [] # All module events
+        model = self.droplet_variation
+        for event_raw_cur in model.get_events():
+            # proces raw event to take module-level state
+            def event_cur(t: float, state: np.ndarray, top_level_droplet_state_ini: TopLevelDropletState, event_raw_cur=event_raw_cur) -> float:
+                """
+                Wrapper around event of each model to accept module-level state
+                
+                Inputs:
+                    - t: current simulation time.
+                    - state: current module-level solution state.  Same order and size as self.state_names.
+                    - top_level_droplet_state_ini: initial top-level droplet state from the start of ode integration.
+                    Stored function parameters
+                    - event_raw_cur: base function
+
+                Outputs:
+                    - Event threshold: value returned by the wrapped model event (crossing direction set by its direction attribute)
+                """
+                #### Wrapper using split-up solution state
+                return event_raw_cur(t, state[:], top_level_droplet_state_ini) # For this module, module level state is same as droplet variation state
+            event_cur.terminal = event_raw_cur.terminal
+            event_cur.direction = event_raw_cur.direction
+            events.append(event_cur)
+        return tuple(events)
