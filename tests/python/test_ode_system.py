@@ -9,7 +9,7 @@ from dataclasses import asdict
 
 from atom.assemblies.ode_system import ODESystem
 from atom.data.constants import STATE_MTOT, state_T_build, STATE_X, STATE_Y, STATE_Z, STATE_U, STATE_V, STATE_W
-from atom.data.constants import FILM_1_3, FILM_1_2, TOP_MTOT, TOP_T, TOP_X, TOP_Y, TOP_Z, TOP_U, TOP_V, TOP_W
+from atom.data.constants import FILM_1_3, FILM_1_2
 from atom.data.data_group import FilmState, FlowState, LiquidState, SaturaState, TopLevelDropletState
 
 #Test conditions
@@ -80,7 +80,7 @@ class FakeHeatingAndEvaporation:
         """
         Top-level state: (m_tot, T1)
         """
-        return {TOP_MTOT: rhs_context.droplet_state.m_tot, TOP_T: rhs_context.liquid_state_lst[1].T}
+        return {'m_tot': rhs_context.droplet_state.m_tot, 'T': rhs_context.liquid_state_lst[1].T}
 
     def get_events(self):
         def event_1(t, state, context):
@@ -117,8 +117,8 @@ class FakeMotion:
         """
         x, y, z, u, v, w
         """
-        return {TOP_X: rhs_context.droplet_state.x, TOP_Y: rhs_context.droplet_state.y, TOP_Z: rhs_context.droplet_state.z,
-                TOP_U: rhs_context.droplet_state.u, TOP_V: rhs_context.droplet_state.v, TOP_W: rhs_context.droplet_state.w}
+        return {'x': rhs_context.droplet_state.x, 'y': rhs_context.droplet_state.y, 'z': rhs_context.droplet_state.z,
+                'u': rhs_context.droplet_state.u, 'v': rhs_context.droplet_state.v, 'w': rhs_context.droplet_state.w}
 
     def get_events(self):
         def event_1(t, state, context):
@@ -281,9 +281,9 @@ class FakeMotionOverWriteMTOT:
     state_names = MOTION_STATE_NAMES
     film_fracs = (FILM_1_3, FILM_1_2)
     def get_top_level_state(self, rhs_context):
-        return {TOP_X: rhs_context.droplet_state.x, TOP_Y: rhs_context.droplet_state.y, TOP_Z: rhs_context.droplet_state.z,
-                TOP_U: rhs_context.droplet_state.u, TOP_V: rhs_context.droplet_state.v, TOP_W: rhs_context.droplet_state.w,
-                TOP_MTOT: 1.0}
+        return {'x': rhs_context.droplet_state.x, 'y': rhs_context.droplet_state.y, 'z': rhs_context.droplet_state.z,
+                'u': rhs_context.droplet_state.u, 'v': rhs_context.droplet_state.v, 'w': rhs_context.droplet_state.w,
+                'm_tot': 1.0}
 
 def test_top_level_overlap_error():
     ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotionOverWriteMTOT()), FakeFlowField(), FakeLiquid(), FakeGas())

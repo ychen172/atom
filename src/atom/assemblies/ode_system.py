@@ -3,7 +3,6 @@ Top-level ODE system to be intergrated over time
 """
 
 from atom.data.constants import STATE_MTOT, state_T_build, STATE_X, STATE_Y, STATE_Z, STATE_U, STATE_V, STATE_W, FILM_FRAC_VALUE_MATCH
-from atom.data.constants import TOP_TIME
 from atom.data.data_group import DropletState, RHSContext, TopLevelDropletState
 from atom.providers.flow_field import FlowFieldBase
 from atom.providers.cool_prop_liquid import CoolPropLiquid
@@ -231,7 +230,7 @@ class ODESystem:
 
         #### Get the top-level state
         top_level_state_dict = {} # dict[str, float] combined top-level solution state in dictionary format
-        top_level_state_dict[TOP_TIME] = t
+        top_level_state_dict['t'] = t
         for module in self.modules:
             top_level_state_cur = module.get_top_level_state(rhs_context) # dict[str, float]
             overlap_top_level_state_attributes = top_level_state_dict.keys() & top_level_state_cur.keys()

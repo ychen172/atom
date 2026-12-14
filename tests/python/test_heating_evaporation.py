@@ -9,7 +9,7 @@ from dataclasses import replace
 import pytest
 import numpy as np
 
-from atom.data.constants import FILM_1_3, FILM_FRAC_VALUE_MATCH, STATE_MTOT, state_T_build, TOP_MTOT, TOP_T
+from atom.data.constants import FILM_1_3, FILM_FRAC_VALUE_MATCH, STATE_MTOT, state_T_build
 from atom.data.data_group import DropletState, FilmState, FlowState, LiquidState, RHSContext, SaturaState, TopLevelDropletState
 from atom.models.droplet_variation import DropletVariationBase
 from atom.models.film_transfer import FilmTransferSpalding
@@ -109,7 +109,7 @@ def test_top_level_round_trip(heating_evaporation, cpl):
     rhs_context = replace(RHS_CONTEXT,
                           liquid_state_lst=(cpl.liquid_update(initial_state[1], P),),
                           flow_state=replace(FLOW_STATE, P=P))
-    assert heating_evaporation.get_top_level_state(rhs_context) == pytest.approx({TOP_MTOT: M_TOT, TOP_T: T}, rel=1e-10, abs=0)
+    assert heating_evaporation.get_top_level_state(rhs_context) == pytest.approx({'m_tot': M_TOT, 'T': T}, rel=1e-10, abs=0)
 
 def test_event_wrapper_for_droplet_variation(heating_evaporation):
     """Test the ability of this module to collect events from its model, specifically droplet variation's catch small droplet event."""
