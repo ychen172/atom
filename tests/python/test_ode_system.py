@@ -289,3 +289,14 @@ def test_top_level_overlap_error():
     ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotionOverWriteMTOT()), FakeFlowField(), FakeLiquid(), FakeGas())
     with pytest.raises(ValueError, match='repeated'):
         ode_system.get_top_level_state(1.,np.array([0,1,2,3,4,5,6,7,8.]), TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+
+class FakeMotionTypo:
+    state_names = MOTION_STATE_NAMES
+    film_fracs = (FILM_1_3, FILM_1_2)
+    def get_top_level_state(self, rhs_context):
+        return {'mtot': 1.0} # misspelled field
+
+def test_top_level_unknown_field_error():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotionTypo()), FakeFlowField(), FakeLiquid(), FakeGas())
+    with pytest.raises(TypeError, match='mtot'):
+        ode_system.get_top_level_state(1., np.array([0,1,2,3,4,5,6,7,8.]), TopLevelDropletState(t=1.,m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
