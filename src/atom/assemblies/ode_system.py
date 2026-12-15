@@ -3,7 +3,7 @@ Top-level ODE system to be intergrated over time
 """
 
 from atom.data.constants import STATE_MTOT, state_T_build, STATE_X, STATE_Y, STATE_Z, STATE_U, STATE_V, STATE_W, FILM_FRAC_VALUE_MATCH
-from atom.data.data_group import DropletState, RHSContext, TopLevelDropletState
+from atom.data.data_group import DropletState, RHSContext, ParcelState
 from atom.providers.flow_field import FlowFieldBase
 from atom.providers.cool_prop_liquid import CoolPropLiquid
 from atom.providers.cantera_gas import CanteraGas
@@ -38,7 +38,7 @@ class ODESystem:
         - film_fracs: optional: tuple[str, ...]
         - mass_frac_lst: optional: tuple[float, ...]
         - get_rates_of_change(RHSContext) -> tuple[float, ...]: required. Match with state_names.
-        - get_initial_state(TopLevelDropletState) -> tuple[float, ...]: required. Match with state_names.
+        - get_initial_state(ParcelState) -> tuple[float, ...]: required. Match with state_names.
         - get_top_level_state(RHSContext) -> dict[str, float]: required. At least an empty dictionary.
         - get_events() -> tuple[event function, ...]: required. At least return an empty tuple if no event from the current module.
 
@@ -118,7 +118,7 @@ class ODESystem:
         if self.mass_frac_lst is None: # T index list also empty for this case
             warnings.warn('No droplet shell mass fraction provided. Temperature read from top-level state directly for an uniform droplet by default.', stacklevel=2)
 
-    def get_context(self, t: float, state: np.ndarray, top_level_droplet_state_def: TopLevelDropletState) -> RHSContext:
+    def get_context(self, t: float, state: np.ndarray, top_level_droplet_state_def: ParcelState) -> RHSContext:
         """
         For each rhs call, create the solution context
             - Assume saturation state always computed from the outermost droplet shell temperature
@@ -168,7 +168,7 @@ class ODESystem:
 
         return RHSContext(t=t, liquid_state_lst=liquid_state_lst, droplet_state=droplet_state, satura_state=satura_state, film_state_dict=film_state_dict, flow_state=flow_state)
 
-    def get_initial_state(self, top_level_droplet_state_ini: TopLevelDropletState) -> tuple[float, ...]:
+    def get_initial_state(self, top_level_droplet_state_ini: ParcelState) -> tuple[float, ...]:
         """
         Get the initial solution state from an initial top-level droplet state
 
@@ -186,7 +186,7 @@ class ODESystem:
             initial_state += initial_state_added
         return initial_state
 
-    def get_rates_of_change(self, t: float, state: np.ndarray, top_level_droplet_state_def: TopLevelDropletState) -> tuple[float, ...]:
+    def get_rates_of_change(self, t: float, state: np.ndarray, top_level_droplet_state_def: ParcelState) -> tuple[float, ...]:
         """
         Get the rate of change of the solution state at each rhs call
         
@@ -210,7 +210,7 @@ class ODESystem:
             rates_of_change += rates_of_change_added
         return rates_of_change
 
-    def get_top_level_state(self, t: float, state: np.ndarray, top_level_droplet_state_def: TopLevelDropletState) -> TopLevelDropletState:
+    def get_top_level_state(self, t: float, state: np.ndarray, top_level_droplet_state_def: ParcelState) -> ParcelState:
         """
         Convert the context back into the top-level droplet state
             - Based on a solution state at a given simulated time stamp, regenerate a new context and then convert the context back to the top-level state. 
@@ -251,7 +251,7 @@ class ODESystem:
         for (idx_module, module) in enumerate(self.modules):
             for event_raw_cur in module.get_events():
                 # process raw event to take system-level state
-                def event_cur(t: float, state: np.ndarray, top_level_droplet_state_ini: TopLevelDropletState, event_raw_cur=event_raw_cur, idx_module=idx_module) -> float:
+                def event_cur(t: float, state: np.ndarray, top_level_droplet_state_ini: ParcelState, event_raw_cur=event_raw_cur, idx_module=idx_module) -> float:
                     """
                     Wrapper around event of each module to accept system-level state
 

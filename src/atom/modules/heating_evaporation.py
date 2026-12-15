@@ -2,7 +2,7 @@
 Module for state-rate pairs for droplet heating and evaporation process
 """
 
-from atom.data.data_group import RHSContext, TopLevelDropletState
+from atom.data.data_group import RHSContext, ParcelState
 from atom.models.film_transfer import FilmTransferBase
 from atom.models.droplet_variation import DropletVariationBase
 from atom.providers.cool_prop_liquid import CoolPropLiquid
@@ -55,7 +55,7 @@ class HeatingEvaporation:
         #### Get rates of changes
         return self.droplet_variation.get_rates_of_change(rhs_context.droplet_state, transfer_rates, rhs_context.liquid_state_lst)
 
-    def get_initial_state(self, top_level_droplet_state: TopLevelDropletState) -> tuple[float, ...]:
+    def get_initial_state(self, top_level_droplet_state: ParcelState) -> tuple[float, ...]:
         """
         Based on an universal top-level droplet state, create current model-specific initial condition for the current share of solution state
 
@@ -91,7 +91,7 @@ class HeatingEvaporation:
         model = self.droplet_variation
         for event_raw_cur in model.get_events():
             # proces raw event to take module-level state
-            def event_cur(t: float, state: np.ndarray, top_level_droplet_state_ini: TopLevelDropletState, event_raw_cur=event_raw_cur) -> float:
+            def event_cur(t: float, state: np.ndarray, top_level_droplet_state_ini: ParcelState, event_raw_cur=event_raw_cur) -> float:
                 """
                 Wrapper around event of each model to accept module-level state
                 

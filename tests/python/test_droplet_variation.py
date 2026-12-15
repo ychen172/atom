@@ -9,7 +9,7 @@ from dataclasses import replace
 import pytest
 
 from atom.data.constants import STATE_MTOT, state_T_build
-from atom.data.data_group import DropletState, FlowState, LiquidState, TopLevelDropletState, TransferRates
+from atom.data.data_group import DropletState, FlowState, LiquidState, ParcelState, TransferRates
 from atom.models.droplet_variation import DropletVariationBase
 import numpy as np
 
@@ -46,7 +46,7 @@ TRANSFER_RATES_NO_EVAP = TransferRates(mdot_vs_out=0.,     # Qdot_s_in = 40, pur
                                        Hdot_s_net_in=40.,
                                        B_T=None)
 
-TOP_LEVEL_DROPLET_STATE = TopLevelDropletState(t=0., m_tot=2., T=300., x=None, y=None, z=None, u=None, v=None, w=None)
+TOP_LEVEL_DROPLET_STATE = ParcelState(t=0., model_keys=(), n_drops=1., m_tot=2., T=300., x=None, y=None, z=None, u=None, v=None, w=None)
 
 FLOW_STATE = FlowState(T=None, P=None, Xi_vap=None, u=None, v=None, w=None)
 

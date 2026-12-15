@@ -2,7 +2,7 @@
 Compute droplet variation due to film transfer of mass and enthalpy
 """
 
-from atom.data.data_group import LiquidState, TransferRates, DropletState, TopLevelDropletState, FlowState
+from atom.data.data_group import LiquidState, TransferRates, DropletState, ParcelState, FlowState
 from atom.data.constants import STATE_MTOT, state_T_build
 from atom.providers.cool_prop_liquid import CoolPropLiquid
 import numpy as np
@@ -108,7 +108,7 @@ class DropletVariationBase:
         """
         return (STATE_MTOT,) + tuple(state_T_build(i) for i in range(len(self.mass_frac_lst)))
 
-    def get_initial_state(self, top_level_droplet_state: TopLevelDropletState) -> tuple[float, ...]:
+    def get_initial_state(self, top_level_droplet_state: ParcelState) -> tuple[float, ...]:
         """
         Based on an universal top-level droplet state, create current model-specific initial condition for the current share of solution state
             - Generalized to multi-shell
@@ -164,7 +164,7 @@ class DropletVariationBase:
         """
         return (transfer_rates.Hdot_s_net_in,)
 
-    def event_catch_small_droplet(self, t: float, state: np.ndarray, top_level_droplet_state_ini: TopLevelDropletState) -> float:
+    def event_catch_small_droplet(self, t: float, state: np.ndarray, top_level_droplet_state_ini: ParcelState) -> float:
         """
         Integration event: when droplet mass lower than certain threshold, terminate the solution process.
             - Multi-shell versions may need special design

@@ -10,7 +10,7 @@ import pytest
 import numpy as np
 
 from atom.data.constants import FILM_1_3, FILM_FRAC_VALUE_MATCH, STATE_MTOT, state_T_build
-from atom.data.data_group import DropletState, FilmState, FlowState, LiquidState, RHSContext, SaturaState, TopLevelDropletState
+from atom.data.data_group import DropletState, FilmState, FlowState, LiquidState, RHSContext, SaturaState, ParcelState
 from atom.models.droplet_variation import DropletVariationBase
 from atom.models.film_transfer import FilmTransferSpalding
 from atom.modules.heating_evaporation import HeatingEvaporation
@@ -104,7 +104,7 @@ def test_top_level_round_trip(heating_evaporation, cpl):
     """
     Top-level state -> initial state -> context -> top-level state recovers the same m_tot and T
     """
-    top_level_droplet_state = TopLevelDropletState(t=0., m_tot=M_TOT, T=T, x=None, y=None, z=None, u=None, v=None, w=None)
+    top_level_droplet_state = ParcelState(t=0., model_keys=(), n_drops=1., m_tot=M_TOT, T=T, x=None, y=None, z=None, u=None, v=None, w=None)
     initial_state = heating_evaporation.get_initial_state(top_level_droplet_state)
     rhs_context = replace(RHS_CONTEXT,
                           liquid_state_lst=(cpl.liquid_update(initial_state[1], P),),

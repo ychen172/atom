@@ -114,14 +114,17 @@ class RHSContext:
     flow_state: FlowState # Far-field flow thermal and velocity at the droplet location and current time (if applicable)
 
 @dataclass(frozen=True)
-class TopLevelDropletState:
+class ParcelState:
     """
-    Top-level droplet state
+    A number of same-property droplets
         - Model and module independent
-        - Minimum parameters required to define droplet
+        - Minimum parameters required to define droplets
         - Pass into ode solver for initialization into more model specific solution state
+        - Parcel information (n_drops, model_keys) is not solved by the ode and carried over unchanged by get_top_level_state, while maybe modified by system's events.
     """
     t: float #[s] simulation time stamp of this droplet
+    model_keys: tuple[str, ...] # keys of the models used to build the ode system integrating this parcel (hashable, picklable; only changed by event handlers)
+    n_drops: float # number of physical droplets represented by this parcel (constant within an integration segment, only changed by event handlers)
     m_tot: float #[kg] total droplet mass, need to be consistent with radius
     T: float #[K] enthalpy averaged droplet temperature (loss multi-layer temperature information)
     x: float #[m] droplet location
