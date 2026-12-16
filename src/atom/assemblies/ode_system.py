@@ -118,16 +118,16 @@ class ODESystem:
         if self.mass_frac_lst is None: # T index list also empty for this case
             warnings.warn('No droplet shell mass fraction provided. Temperature read from top-level state directly for an uniform droplet by default.', stacklevel=2)
 
-    def get_context(self, t: float, state: np.ndarray, top_level_droplet_state_def: ParcelState) -> RHSContext:
+    def get_context(self, t: float, state: np.ndarray, parcel_state_def: ParcelState) -> RHSContext:
         """
         For each rhs call, create the solution context
             - Assume saturation state always computed from the outermost droplet shell temperature
-            - Still use the top-level droplet state to provide default information not provided by the solution state
+            - Still use the parcel state to provide default information not provided by the solution state
         
         Inputs:
             - t: current simulation time
             - state: current solutions state vector
-            - top_level_droplet_state_def: Default top-level state used to supply parameters not actively being solved by the ode but needed for context
+            - parcel_state_def: Default top-level state used to supply parameters not actively being solved by the ode but needed for context
         
         Outputs:
             - rhs_context: current derived context for rhs calculation
@@ -137,20 +137,20 @@ class ODESystem:
         if STATE_X in self.state_map: # Assume Y Z are consistent with X
             (x, y, z) = (state[self.state_map[STATE_X]], state[self.state_map[STATE_Y]], state[self.state_map[STATE_Z]])
         else:
-            (x, y, z) = (top_level_droplet_state_def.x, top_level_droplet_state_def.y, top_level_droplet_state_def.z)
+            (x, y, z) = (parcel_state_def.x, parcel_state_def.y, parcel_state_def.z)
         if STATE_U in self.state_map: # Assume V W are consistent with U
             (u, v, w) = (state[self.state_map[STATE_U]], state[self.state_map[STATE_V]], state[self.state_map[STATE_W]])
         else:
-            (u, v, w) = (top_level_droplet_state_def.u, top_level_droplet_state_def.v, top_level_droplet_state_def.w)
+            (u, v, w) = (parcel_state_def.u, parcel_state_def.v, parcel_state_def.w)
         if STATE_MTOT in self.state_map:
             m_tot = state[self.state_map[STATE_MTOT]]
         else:
-            m_tot = top_level_droplet_state_def.m_tot
+            m_tot = parcel_state_def.m_tot
         if self.mass_frac_lst is not None: # Current state must have temperature list for the shells
             T_lst = tuple(state[self.T_indices]) # tuple[float, ...]: temperature for shells from inside out
             mass_frac_lst = self.mass_frac_lst
         else:
-            T_lst = (top_level_droplet_state_def.T,) # single-layer default
+            T_lst = (parcel_state_def.T,) # single-layer default
             mass_frac_lst = (1.,)
 
         #### Sample flow state
@@ -168,38 +168,38 @@ class ODESystem:
 
         return RHSContext(t=t, liquid_state_lst=liquid_state_lst, droplet_state=droplet_state, satura_state=satura_state, film_state_dict=film_state_dict, flow_state=flow_state)
 
-    def get_initial_state(self, top_level_droplet_state_ini: ParcelState) -> tuple[float, ...]:
+    def get_initial_state(self, parcel_state_ini: ParcelState) -> tuple[float, ...]:
         """
-        Get the initial solution state from an initial top-level droplet state
+        Get the initial solution state from an initial parcel state
 
         Inputs:
-            - top_level_droplet_state_ini: initial top-level droplet state to derive initial state vector
+            - parcel_state_ini: initial parcel state to derive initial state vector
         
         Outputs:
             - initial_state: Initial conditions for the state vector. Same order and size as total solution state.
         """
         initial_state = () # tuple[float, ...]: combining ICs from modules in the state names order
         for module in self.modules:
-            initial_state_added = module.get_initial_state(top_level_droplet_state_ini)
+            initial_state_added = module.get_initial_state(parcel_state_ini)
             if len(initial_state_added) != len(module.state_names):
                 raise ValueError(f'Module {type(module).__name__} returns initial state vector not matching the size of its state vector')
             initial_state += initial_state_added
         return initial_state
 
-    def get_rates_of_change(self, t: float, state: np.ndarray, top_level_droplet_state_def: ParcelState) -> tuple[float, ...]:
+    def get_rates_of_change(self, t: float, state: np.ndarray, parcel_state_def: ParcelState) -> tuple[float, ...]:
         """
         Get the rate of change of the solution state at each rhs call
         
         Inputs:
             - t: current simulation time (t)
             - state: current solutions state vector (y0)
-            - top_level_droplet_state_def: top-level state used to provide context constructor with data not provided by state (args,) (Typical default parameters not solve by the ode)
+            - parcel_state_def: top-level state used to provide context constructor with data not provided by state (args,) (Typical default parameters not solve by the ode)
         
         Outputs:
             - rates_of_change: time rates of change matching the state vector. Same order and size.
         """
         #### Get context
-        rhs_context = self.get_context(t, state, top_level_droplet_state_def) #RHSContext
+        rhs_context = self.get_context(t, state, parcel_state_def) #RHSContext
 
         #### Get rates of change
         rates_of_change = () # tuple[float, ...] Rates of change corresponding to the state vector
@@ -210,23 +210,23 @@ class ODESystem:
             rates_of_change += rates_of_change_added
         return rates_of_change
 
-    def get_top_level_state(self, t: float, state: np.ndarray, top_level_droplet_state_def: ParcelState) -> ParcelState:
+    def get_top_level_state(self, t: float, state: np.ndarray, parcel_state_def: ParcelState) -> ParcelState:
         """
-        Convert the context back into the top-level droplet state
+        Convert the context back into the parcel state
             - Based on a solution state at a given simulated time stamp, regenerate a new context and then convert the context back to the top-level state. 
-            - Default part of the top-level droplet state inputted will be carried over to the outputted top-level state.
+            - Default part of the parcel state inputted will be carried over to the outputted parcel state.
             - Ensure that each top-level state attribute can only be regenerated from one module
 
         Inputs:
             - t: current simulation time
             - state: current solutions state vector
-            - top_level_droplet_state_def: has to be the same used in get_rates_of_change generating t and state 
+            - parcel_state_def: has to be the same used in get_rates_of_change generating t and state 
         
         Outputs:
-            - top_level_droplet_state_fin: Updated top-level droplet state from the current solution state and time. (Parameters not solved for are same as those in the inputted *_def one)
+            - parcel_state_fin: Updated parcel state from the current solution state and time. (Parameters not solved for are same as those in the inputted *_def one)
         """
         #### Get context
-        rhs_context = self.get_context(t, state, top_level_droplet_state_def) #RHSContext
+        rhs_context = self.get_context(t, state, parcel_state_def) #RHSContext
 
         #### Get the top-level state
         top_level_state_dict = {} # dict[str, float] combined top-level solution state in dictionary format
@@ -237,7 +237,7 @@ class ODESystem:
             if overlap_top_level_state_attributes: # If not empty, means top-level state repeated set by more than one modules
                 raise ValueError(f'Top-level solution state {overlap_top_level_state_attributes} are repeated set by more than one module')
             top_level_state_dict = top_level_state_dict | top_level_state_cur
-        return replace(top_level_droplet_state_def, **top_level_state_dict)
+        return replace(parcel_state_def, **top_level_state_dict)
 
     def get_events(self) -> tuple:
         """
@@ -251,14 +251,14 @@ class ODESystem:
         for (idx_module, module) in enumerate(self.modules):
             for event_raw_cur in module.get_events():
                 # process raw event to take system-level state
-                def event_cur(t: float, state: np.ndarray, top_level_droplet_state_ini: ParcelState, event_raw_cur=event_raw_cur, idx_module=idx_module) -> float:
+                def event_cur(t: float, state: np.ndarray, parcel_state_ini: ParcelState, event_raw_cur=event_raw_cur, idx_module=idx_module) -> float:
                     """
                     Wrapper around event of each module to accept system-level state
 
                     Inputs:
                         - t: current simulation time.
                         - state: current system-level solution state.  Same order and size as self.state_map.
-                        - top_level_droplet_state_ini: initial top-level droplet state from the start of ode integration.
+                        - parcel_state_ini: initial parcel state from the start of ode integration.
                         Stored function parameters
                         - event_raw_cur: based function
                         - idx_module: index for solution vector extraction
@@ -267,7 +267,7 @@ class ODESystem:
                         - Event threshold: value returned by the wrapped module event (crossing direction set by its direction attribute)
                     """
                     #### Wrapper using split-up solution state
-                    return event_raw_cur(t, state[self.state_index_breakpoints[idx_module]:self.state_index_breakpoints[idx_module+1]], top_level_droplet_state_ini)
+                    return event_raw_cur(t, state[self.state_index_breakpoints[idx_module]:self.state_index_breakpoints[idx_module+1]], parcel_state_ini)
                 event_cur.terminal = event_raw_cur.terminal
                 event_cur.direction = event_raw_cur.direction
                 events.append(event_cur)

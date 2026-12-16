@@ -104,8 +104,8 @@ def test_top_level_round_trip(heating_evaporation, cpl):
     """
     Top-level state -> initial state -> context -> top-level state recovers the same m_tot and T
     """
-    top_level_droplet_state = ParcelState(t=0., model_keys=(), n_drops=1., m_tot=M_TOT, T=T, x=None, y=None, z=None, u=None, v=None, w=None)
-    initial_state = heating_evaporation.get_initial_state(top_level_droplet_state)
+    parcel_state = ParcelState(t=0., model_keys=(), n_drops=1., m_tot=M_TOT, T=T, x=None, y=None, z=None, u=None, v=None, w=None)
+    initial_state = heating_evaporation.get_initial_state(parcel_state)
     rhs_context = replace(RHS_CONTEXT,
                           liquid_state_lst=(cpl.liquid_update(initial_state[1], P),),
                           flow_state=replace(FLOW_STATE, P=P))

@@ -46,7 +46,7 @@ TRANSFER_RATES_NO_EVAP = TransferRates(mdot_vs_out=0.,     # Qdot_s_in = 40, pur
                                        Hdot_s_net_in=40.,
                                        B_T=None)
 
-TOP_LEVEL_DROPLET_STATE = ParcelState(t=0., model_keys=(), n_drops=1., m_tot=2., T=300., x=None, y=None, z=None, u=None, v=None, w=None)
+PARCEL_STATE = ParcelState(t=0., model_keys=(), n_drops=1., m_tot=2., T=300., x=None, y=None, z=None, u=None, v=None, w=None)
 
 FLOW_STATE = FlowState(T=None, P=None, Xi_vap=None, u=None, v=None, w=None)
 
@@ -92,12 +92,12 @@ def test_state_names(droplet_variation_base):
     assert droplet_variation_base.get_state_names() == (STATE_MTOT, state_T_build(0)) # one shell
 
 def test_initial_state(droplet_variation_base):
-    assert droplet_variation_base.get_initial_state(TOP_LEVEL_DROPLET_STATE) == (2., 300.)
+    assert droplet_variation_base.get_initial_state(PARCEL_STATE) == (2., 300.)
 
 def test_initial_state_multi_shell():
     droplet_variation = DropletVariationBase(MIN_DROPLET_MASS_THRESHOLD)
     droplet_variation.mass_frac_lst = MASS_FRAC_LST_TWO_SHELLS
-    assert droplet_variation.get_initial_state(TOP_LEVEL_DROPLET_STATE) == (2., 300., 300.) # uniform T
+    assert droplet_variation.get_initial_state(PARCEL_STATE) == (2., 300., 300.) # uniform T
 
 def test_top_level_state_multi_shell():
     droplet_variation = DropletVariationBase(MIN_DROPLET_MASS_THRESHOLD)

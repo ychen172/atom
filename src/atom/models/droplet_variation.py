@@ -108,25 +108,25 @@ class DropletVariationBase:
         """
         return (STATE_MTOT,) + tuple(state_T_build(i) for i in range(len(self.mass_frac_lst)))
 
-    def get_initial_state(self, top_level_droplet_state: ParcelState) -> tuple[float, ...]:
+    def get_initial_state(self, parcel_state: ParcelState) -> tuple[float, ...]:
         """
-        Based on an universal top-level droplet state, create current model-specific initial condition for the current share of solution state
+        Based on a universal parcel state, create current model-specific initial condition for the current share of solution state
             - Generalized to multi-shell
             - Use top-level single average droplet temperature to create an uniform temperature profile
 
         Inputs:
-            - top_level_droplet_state: top-level droplet state to derive initial condition
+            - parcel_state: parcel state to derive initial condition
         
         Outputs:
             - Initial condition: tuple[float, ...]: initial conditions matching the state vector
         """
 
         #### Return total mass and uniform temperature split
-        return (top_level_droplet_state.m_tot,) + (top_level_droplet_state.T,)*len(self.mass_frac_lst) #tuple[float, ...] Initial state vector
+        return (parcel_state.m_tot,) + (parcel_state.T,)*len(self.mass_frac_lst) #tuple[float, ...] Initial state vector
 
     def get_top_level_state(self, cpl: CoolPropLiquid, droplet_state: DropletState, liquid_state_lst: tuple[LiquidState, ...], flow_state: FlowState) -> dict[str, float]:
         """
-        Convert the context back into the top-level droplet state
+        Convert the context back into the parcel state
             - Generalized to multi-shell
             - Compute average droplet temperature by mass averaging across shells
 
@@ -137,7 +137,7 @@ class DropletVariationBase:
             - flow_state: only used to extract pressure for the liquid properties calculation
         
         Outputs:
-            - Part of top-level droplet state: dict: key-value
+            - Part of parcel state: dict: key-value
               Only part of it because we cannot construct the full state here by this model or module alone
         """
         #### Calculate an average T
@@ -164,7 +164,7 @@ class DropletVariationBase:
         """
         return (transfer_rates.Hdot_s_net_in,)
 
-    def event_catch_small_droplet(self, t: float, state: np.ndarray, top_level_droplet_state_ini: ParcelState) -> float:
+    def event_catch_small_droplet(self, t: float, state: np.ndarray, parcel_state_ini: ParcelState) -> float:
         """
         Integration event: when droplet mass lower than certain threshold, terminate the solution process.
             - Multi-shell versions may need special design
@@ -173,7 +173,7 @@ class DropletVariationBase:
         Inputs:
             - t: current simulation time.
             - state: current model-level solution state.  Same order and size as self.get_state_names.
-            - top_level_droplet_state_ini: initial top-level droplet state from the start of ode integration.
+            - parcel_state_ini: initial parcel state from the start of ode integration.
             
         Output:
             - Event threshold: Crossing from positive to negative means droplet mass drops below threshold value.

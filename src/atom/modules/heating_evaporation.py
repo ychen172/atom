@@ -55,17 +55,17 @@ class HeatingEvaporation:
         #### Get rates of changes
         return self.droplet_variation.get_rates_of_change(rhs_context.droplet_state, transfer_rates, rhs_context.liquid_state_lst)
 
-    def get_initial_state(self, top_level_droplet_state: ParcelState) -> tuple[float, ...]:
+    def get_initial_state(self, parcel_state: ParcelState) -> tuple[float, ...]:
         """
-        Based on an universal top-level droplet state, create current model-specific initial condition for the current share of solution state
+        Based on a universal parcel state, create current model-specific initial condition for the current share of solution state
 
         Inputs:
-            - top_level_droplet_state: top-level droplet state to derive initial condition
+            - parcel_state: parcel state to derive initial condition
         
         Outputs:
             - Initial conditions: tuple[float, ...] initial conditions for the state vector, same order
         """
-        return self.droplet_variation.get_initial_state(top_level_droplet_state)
+        return self.droplet_variation.get_initial_state(parcel_state)
 
     def get_top_level_state(self, rhs_context: RHSContext) -> dict[str, float]:
         """
@@ -75,7 +75,7 @@ class HeatingEvaporation:
             - rhs_context: Context or expanded derived state at the current RHS call
         
         Outputs:
-            - Part of top-level droplet state: dict[str, float], key mapping
+            - Part of parcel state: dict[str, float], key mapping
         """
         return self.droplet_variation.get_top_level_state(self.cpl, rhs_context.droplet_state, rhs_context.liquid_state_lst, rhs_context.flow_state)
 
@@ -91,14 +91,14 @@ class HeatingEvaporation:
         model = self.droplet_variation
         for event_raw_cur in model.get_events():
             # proces raw event to take module-level state
-            def event_cur(t: float, state: np.ndarray, top_level_droplet_state_ini: ParcelState, event_raw_cur=event_raw_cur) -> float:
+            def event_cur(t: float, state: np.ndarray, parcel_state_ini: ParcelState, event_raw_cur=event_raw_cur) -> float:
                 """
                 Wrapper around event of each model to accept module-level state
                 
                 Inputs:
                     - t: current simulation time.
                     - state: current module-level solution state.  Same order and size as self.state_names.
-                    - top_level_droplet_state_ini: initial top-level droplet state from the start of ode integration.
+                    - parcel_state_ini: initial parcel state from the start of ode integration.
                     Stored function parameters
                     - event_raw_cur: base function
 
@@ -106,7 +106,7 @@ class HeatingEvaporation:
                     - Event threshold: value returned by the wrapped model event (crossing direction set by its direction attribute)
                 """
                 #### Wrapper using split-up solution state
-                return event_raw_cur(t, state[:], top_level_droplet_state_ini) # For this module, module level state is same as droplet variation state
+                return event_raw_cur(t, state[:], parcel_state_ini) # For this module, module level state is same as droplet variation state
             event_cur.terminal = event_raw_cur.terminal
             event_cur.direction = event_raw_cur.direction
             events.append(event_cur)

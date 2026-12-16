@@ -70,11 +70,11 @@ class FakeHeatingAndEvaporation:
         """
         return (rhs_context.droplet_state.r_s, rhs_context.liquid_state_lst[0].T, rhs_context.liquid_state_lst[1].T)
 
-    def get_initial_state(self, top_level_droplet_state):
+    def get_initial_state(self, parcel_state):
         """
         Initial state (m_tot, T, T) uniform temperature
         """
-        return (top_level_droplet_state.m_tot, top_level_droplet_state.T, top_level_droplet_state.T)
+        return (parcel_state.m_tot, parcel_state.T, parcel_state.T)
 
     def get_top_level_state(self, rhs_context):
         """
@@ -107,11 +107,11 @@ class FakeMotion:
         """
         return (rhs_context.droplet_state.x, rhs_context.droplet_state.y, rhs_context.droplet_state.z, rhs_context.droplet_state.u, rhs_context.droplet_state.v, rhs_context.droplet_state.w)
 
-    def get_initial_state(self, top_level_droplet_state):
+    def get_initial_state(self, parcel_state):
         """
         x, y, z, u, v, w
         """
-        return (top_level_droplet_state.x, top_level_droplet_state.y, top_level_droplet_state.z, top_level_droplet_state.u, top_level_droplet_state.v, top_level_droplet_state.w)
+        return (parcel_state.x, parcel_state.y, parcel_state.z, parcel_state.u, parcel_state.v, parcel_state.w)
 
     def get_top_level_state(self, rhs_context):
         """
@@ -258,8 +258,8 @@ class InitialStateMisMatchSize:
     mass_frac_lst = HEATEVAP_MASS_FRAC_LST
     film_fracs = (FILM_1_3,)
 
-    def get_initial_state(self, top_level_droplet_state):
-        return (top_level_droplet_state.m_tot, top_level_droplet_state.T, top_level_droplet_state.T, top_level_droplet_state.T)
+    def get_initial_state(self, parcel_state):
+        return (parcel_state.m_tot, parcel_state.T, parcel_state.T, parcel_state.T)
 
 def test_initial_state_length_error():
     ode_system = ODESystem((InitialStateMisMatchSize(),), FakeFlowField(), FakeLiquid(), FakeGas())
