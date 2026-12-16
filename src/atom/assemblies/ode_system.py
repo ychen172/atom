@@ -41,6 +41,7 @@ class ODESystem:
         - get_initial_state(ParcelState) -> tuple[float, ...]: required. Match with state_names.
         - get_top_level_state(RHSContext) -> dict[str, float]: required. At least an empty dictionary.
         - get_events() -> tuple[event function, ...]: required. At least return an empty tuple if no event from the current module.
+        - get_event_handlers() -> tuple[event handler, ...]: required. Same length and order as get_events(). Each handler(t_fin, state_fin, parcel_state_fin, rhs_context_fin) -> tuple[ParcelState, ...].
 
     """
 
@@ -272,3 +273,38 @@ class ODESystem:
                 event_cur.direction = event_raw_cur.direction
                 events.append(event_cur)
         return tuple(events)
+
+    def get_event_handlers(self) -> tuple:
+        """
+        Collect the event handlers from all modules used
+
+        Outputs:
+            - System event handlers: all event handlers from the current ode system
+        """
+        #### Create wrappers around each module event handler
+        event_handlers = [] # All system event handlers
+        for (idx_module, module) in enumerate(self.modules):
+            if len(module.get_event_handlers()) != len(module.get_events()):
+                raise ValueError(f'Module {idx_module}: number of event handlers does not match the number of events')
+            for event_handler_raw_cur in module.get_event_handlers():
+                # process raw event handler to take system-level state and context
+                def event_handler_cur(t_fin: float, state_fin: np.ndarray, parcel_state_fin: ParcelState, event_handler_raw_cur=event_handler_raw_cur, idx_module=idx_module) -> tuple[ParcelState, ...]:
+                    """
+                    Wrapper around event handler of each module to accept system-level state and context
+
+                    Inputs: (All states are consistently at the time of event caught)
+                        - t_fin: Simulation time.
+                        - state_fin: System-level solution state. Same order and size as self.state_map.
+                        - parcel_state_fin: Parcel state.
+                        Stored function parameters
+                        - event_handler_raw_cur: based function
+                        - idx_module: index for solution vector extraction
+                    
+                    Outputs:
+                        - parcel_state_new_lst: New parcels to be put into restart list. Empty if no restart.
+                    """
+                    #### Wrapper using split-up solution state
+                    rhs_context_fin = self.get_context(t_fin, state_fin, parcel_state_fin) #RHSContext at the time of event caught
+                    return event_handler_raw_cur(t_fin, state_fin[self.state_index_breakpoints[idx_module]:self.state_index_breakpoints[idx_module+1]], parcel_state_fin, rhs_context_fin)
+                event_handlers.append(event_handler_cur)
+        return tuple(event_handlers)

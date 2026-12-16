@@ -5,7 +5,7 @@ Test the ODE system input/output with fictitious providers and modules
 
 import numpy as np
 import pytest
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from atom.assemblies.ode_system import ODESystem
 from atom.data.constants import STATE_MTOT, state_T_build, STATE_X, STATE_Y, STATE_Z, STATE_U, STATE_V, STATE_W
@@ -93,6 +93,13 @@ class FakeHeatingAndEvaporation:
         event_2.direction=1
         return (event_1, event_2) # event 1: m+T0, event 2: m+T1
 
+    def get_event_handlers(self):
+        def event_handler_1(t_fin, state_fin, parcel_state_fin, rhs_context_fin):
+            return (replace(parcel_state_fin, m_tot=state_fin[2], T=rhs_context_fin.liquid_state_lst[0].T),)
+        def event_handler_2(t_fin, state_fin, parcel_state_fin, rhs_context_fin):
+            return ()
+        return (event_handler_1, event_handler_2) # handler 1: m_tot <- T1 (own slice), T <- inner shell T (context); handler 2: nothing restarts
+
 class FakeMotion:
     """
     Motion
@@ -130,6 +137,13 @@ class FakeMotion:
         event_2.terminal=True
         event_2.direction=1
         return (event_1, event_2) # event 1: t+14, event 2: x+w
+
+    def get_event_handlers(self):
+        def event_handler_1(t_fin, state_fin, parcel_state_fin, rhs_context_fin):
+            return (replace(parcel_state_fin, x=state_fin[5]),)
+        def event_handler_2(t_fin, state_fin, parcel_state_fin, rhs_context_fin):
+            return (parcel_state_fin, replace(parcel_state_fin, n_drops=rhs_context_fin.flow_state.u))
+        return (event_handler_1, event_handler_2) # handler 1: x <- w (own slice); handler 2: two parcels, n_drops <- gas u (context, echoes x)
 
 #### 1. Setup
 def test_init_attributes():
@@ -220,6 +234,18 @@ def test_get_events():
     assert (events[0].terminal,events[1].terminal,events[2].terminal,events[3].terminal) == (False, False, True, True)
     assert (events[0].direction,events[1].direction,events[2].direction,events[3].direction) == (-1, 1, -1, 1)
 
+def test_get_event_handlers():
+    """Each handler gets its own module's state slice, the context at the given state and the parcel passed in (distinct outputs also guard against late binding)."""
+    ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
+    event_handlers = ode_system.get_event_handlers()
+    assert len(event_handlers) == len(ode_system.get_events()) == 4
+    state_fin = np.array([0.5,1,2,3,4,5,6,7,8.])
+    parcel_state_fin = ParcelState(t=9., model_keys=('fake',), n_drops=5., m_tot=0., T=2., x=3., y=4., z=5., u=6., v=7., w=8.)
+    assert event_handlers[0](9., state_fin, parcel_state_fin) == (replace(parcel_state_fin, m_tot=2., T=1.),)
+    assert event_handlers[1](9., state_fin, parcel_state_fin) == ()
+    assert event_handlers[2](9., state_fin, parcel_state_fin) == (replace(parcel_state_fin, x=8.),)
+    assert event_handlers[3](9., state_fin, parcel_state_fin) == (parcel_state_fin, replace(parcel_state_fin, n_drops=3.))
+
 #### 3. Error catching
 class UndefinedFilm:
     state_names = MOTION_STATE_NAMES
@@ -302,3 +328,16 @@ def test_top_level_unknown_field_error():
     ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotionTypo()), FakeFlowField(), FakeLiquid(), FakeGas())
     with pytest.raises(TypeError, match='mtot'):
         ode_system.get_top_level_state(1., np.array([0,1,2,3,4,5,6,7,8.]), ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+
+class HandlerCountMismatch:
+    state_names = MOTION_STATE_NAMES
+    film_fracs = (FILM_1_3,)
+    def get_events(self):
+        return (lambda t, state, parcel_state_ini: 1.0,)
+    def get_event_handlers(self):
+        return () # one event without a handler
+
+def test_event_handler_count_error():
+    ode_system = ODESystem((FakeHeatingAndEvaporation(), HandlerCountMismatch()), FakeFlowField(), FakeLiquid(), FakeGas())
+    with pytest.raises(ValueError, match='number of event handlers'):
+        ode_system.get_event_handlers()

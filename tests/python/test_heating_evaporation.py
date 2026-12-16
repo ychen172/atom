@@ -117,3 +117,10 @@ def test_event_wrapper_for_droplet_variation(heating_evaporation):
     assert len(events) == 1
     assert events[0](0, np.array([MIN_DROPLET_MASS_THRESHOLD+1]), None) == 1
     assert (events[0].terminal, events[0].direction) == (True, -1)
+
+def test_event_handler_wrapper_for_droplet_variation(heating_evaporation):
+    """Test the module wraps its model handlers in event order, running the film transfer on the given context."""
+    event_handlers = heating_evaporation.get_event_handlers()
+    assert len(event_handlers) == len(heating_evaporation.get_events()) == 1
+    parcel_state_fin = ParcelState(t=0., model_keys=(), n_drops=1., m_tot=M_TOT, T=T, x=None, y=None, z=None, u=None, v=None, w=None)
+    assert event_handlers[0](0., np.array([M_TOT, T]), parcel_state_fin, RHS_CONTEXT) == ()

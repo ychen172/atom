@@ -182,6 +182,28 @@ class DropletVariationBase:
     event_catch_small_droplet.terminal = True
     event_catch_small_droplet.direction = -1
 
+    def event_handler_small_droplet(self, t_fin: float, state_fin: np.ndarray, parcel_state_fin: ParcelState,
+                                    droplet_state_fin: DropletState, transfer_rates_fin: TransferRates, liquid_state_lst_fin: tuple[LiquidState, ...]) -> tuple[ParcelState, ...]:
+        """
+        Event handler for event_catch_small_droplet
+            - Multi-shell versions may need special design
+            - Treatment of the small droplet once integration is intercepted
+
+        Inputs: (Standard input format when an event is caught. None are used in the current case) 
+                (All states are consistently at the time the event is caught.)
+            - t_fin: time when the event is caught
+            - state_fin: Model-level solution state.  Same order and size as self.get_state_names.
+            - parcel_state_fin: Parcel state.
+            - droplet_state_fin: Contains droplet mass
+            - transfer_rates_fin: Contains droplet surface heat transfer and mass transfer
+            - liquid_state_lst_fin: Tuple of liquid states for each shell of the droplet
+
+        Outputs: (Standard output format for child parcels to be restarted)
+            - parcel_state_new_lst: New parcels to be put into restart list
+                - Empty: in this case, nothing needs to restart and simulation ends.
+        """
+        return ()
+
     def get_events(self) -> tuple:
         """
         Collect all model-level events used
@@ -192,3 +214,16 @@ class DropletVariationBase:
             - model events: all events from the current model
         """
         return (self.event_catch_small_droplet, )
+
+    def get_event_handlers(self) -> tuple:
+        """
+        Collect all model-level event handlers
+            - Multi-shell versions may need different events for collection
+            - All event handlers take the same context as the model-level get rates of change, along with solution state share and parcel state. All states at the time of event caught.
+                - This is because, after an event got caught, final solution state can be used to generate detailed context to allow detailed event post treatments.
+            - handlers has to be arranged in the same order as get_events
+                
+        Outputs:
+            - model event handlers: all event handlers from the current model
+        """
+        return (self.event_handler_small_droplet,)

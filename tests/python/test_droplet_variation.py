@@ -112,6 +112,12 @@ def test_event_catch_small_droplet(droplet_variation_base):
     assert (droplet_variation_base.event_catch_small_droplet.terminal,
             droplet_variation_base.event_catch_small_droplet.direction) == (True, -1)
 
+def test_event_handler_small_droplet(droplet_variation_base):
+    """Test the small droplet handler: one handler per event, nothing to restart."""
+    event_handlers = droplet_variation_base.get_event_handlers()
+    assert len(event_handlers) == len(droplet_variation_base.get_events())
+    assert event_handlers[0](0., np.array([MIN_DROPLET_MASS_THRESHOLD-1, 300.]), PARCEL_STATE, DROPLET_STATE, TRANSFER_RATES_HEATING, (LIQUID_STATE,)) == ()
+
 def test_negative_min_droplet_mass_error():
     with pytest.raises(ValueError, match='larger than 0'):
         DropletVariationBase(-10.0)
