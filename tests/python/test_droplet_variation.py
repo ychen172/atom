@@ -46,7 +46,7 @@ TRANSFER_RATES_NO_EVAP = TransferRates(mdot_vs_out=0.,     # Qdot_s_in = 40, pur
                                        Hdot_s_net_in=40.,
                                        B_T=None)
 
-PARCEL_STATE = ParcelState(t=0., model_keys=(), n_drops=1., m_tot=2., T=300., x=None, y=None, z=None, u=None, v=None, w=None)
+PARCEL_STATE = ParcelState(t=0., module_keys=(), n_drops=1., m_tot=2., T=300., x=None, y=None, z=None, u=None, v=None, w=None)
 
 FLOW_STATE = FlowState(T=None, P=None, Xi_vap=None, u=None, v=None, w=None)
 

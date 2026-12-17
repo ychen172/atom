@@ -186,7 +186,7 @@ def test_context_from_state():
 
 def test_context_kinematics_fallback():
     ode_system = ODESystem((FakeHeatingAndEvaporation(),), FakeFlowField(), FakeLiquid(), FakeGas())
-    context = ode_system.get_context(1.,np.array([0,1,2]), ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.5, T=2.5, x=3., y=4., z=5., u=6., v=7., w=8.))
+    context = ode_system.get_context(1.,np.array([0,1,2]), ParcelState(t=1., module_keys=(), n_drops=1., m_tot=0.5, T=2.5, x=3., y=4., z=5., u=6., v=7., w=8.))
     assert (context.droplet_state.u,context.droplet_state.v,context.droplet_state.w) == pytest.approx((6,7,8),rel=1e-8, abs=0)
     assert (context.droplet_state.x,context.droplet_state.y,context.droplet_state.z) == pytest.approx((3,4,5),rel=1e-8, abs=0)
     assert (context.droplet_state.m_tot,context.liquid_state_lst[0].T,context.liquid_state_lst[1].T) == pytest.approx((0,1,2),rel=1e-8, abs=0)
@@ -195,7 +195,7 @@ def test_context_kinematics_fallback():
 def test_context_thermal_fallback():
     with pytest.warns(UserWarning, match='mass fraction'):
         ode_system = ODESystem((FakeMotion(),), FakeFlowField(), FakeLiquid(), FakeGas())
-    context = ode_system.get_context(1.,np.array([3,4,5,6,7,8.]), ParcelState(t=1., model_keys=(), n_drops=1., m_tot=10.,T=20., x=3.5, y=4.5, z=5.5, u=6.5, v=7.5, w=8.5))
+    context = ode_system.get_context(1.,np.array([3,4,5,6,7,8.]), ParcelState(t=1., module_keys=(), n_drops=1., m_tot=10.,T=20., x=3.5, y=4.5, z=5.5, u=6.5, v=7.5, w=8.5))
     assert (context.droplet_state.u,context.droplet_state.v,context.droplet_state.w) == pytest.approx((6,7,8),rel=1e-8, abs=0)
     assert (context.droplet_state.x,context.droplet_state.y,context.droplet_state.z) == pytest.approx((3,4,5),rel=1e-8, abs=0)
     assert (context.droplet_state.m_tot,context.liquid_state_lst[0].T) == pytest.approx((10,20),rel=1e-8, abs=0)
@@ -203,25 +203,25 @@ def test_context_thermal_fallback():
 
 def test_initial_state():
     ode_system = ODESystem((FakeHeatingAndEvaporation(),FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
-    initial = ode_system.get_initial_state(ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+    initial = ode_system.get_initial_state(ParcelState(t=1., module_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
     assert initial == (0,2,2,3,4,5,6,7,8.)
 
 def test_rates_of_change():
     ode_system = ODESystem((FakeHeatingAndEvaporation(),FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
-    rates_of_change = ode_system.get_rates_of_change(20, np.array([0,2,2,3,4,5,6,7,8.]), ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+    rates_of_change = ode_system.get_rates_of_change(20, np.array([0,2,2,3,4,5,6,7,8.]), ParcelState(t=1., module_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
     assert rates_of_change == pytest.approx((0., 2., 2., 3., 4., 5., 6., 7., 8.), rel=1e-12)
 
 def test_top_level_state():
     ode_system = ODESystem((FakeHeatingAndEvaporation(),FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
-    top_level_state = ode_system.get_top_level_state(99, np.array([7,8,9,10,11,12,13,14,15]), ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
-    assert top_level_state.model_keys == ()
-    assert {key: val for (key, val) in asdict(top_level_state).items() if key != 'model_keys'} == pytest.approx({'t':99, 'n_drops':1, 'm_tot':7, 'T':9, 'x':10, 'y':11, 'z':12, 'u':13, 'v':14, 'w':15},rel=1e-8, abs=0)
+    top_level_state = ode_system.get_top_level_state(99, np.array([7,8,9,10,11,12,13,14,15]), ParcelState(t=1., module_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+    assert top_level_state.module_keys == ()
+    assert {key: val for (key, val) in asdict(top_level_state).items() if key != 'module_keys'} == pytest.approx({'t':99, 'n_drops':1, 'm_tot':7, 'T':9, 'x':10, 'y':11, 'z':12, 'u':13, 'v':14, 'w':15},rel=1e-8, abs=0)
 
 def test_top_level_state_carry_over():
     ode_system = ODESystem((FakeHeatingAndEvaporation(),), FakeFlowField(), FakeLiquid(), FakeGas())
-    top_level_state = ode_system.get_top_level_state(99, np.array([7,8,9]), ParcelState(t=1., model_keys=('fake_heating',), n_drops=1234., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
-    assert top_level_state.model_keys == ('fake_heating',)
-    assert {key: val for (key, val) in asdict(top_level_state).items() if key != 'model_keys'} == pytest.approx({'t':99, 'n_drops':1234, 'm_tot':7, 'T':9, 'x':3, 'y':4, 'z':5, 'u':6, 'v':7, 'w':8},rel=1e-8, abs=0)
+    top_level_state = ode_system.get_top_level_state(99, np.array([7,8,9]), ParcelState(t=1., module_keys=('fake_heating',), n_drops=1234., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+    assert top_level_state.module_keys == ('fake_heating',)
+    assert {key: val for (key, val) in asdict(top_level_state).items() if key != 'module_keys'} == pytest.approx({'t':99, 'n_drops':1234, 'm_tot':7, 'T':9, 'x':3, 'y':4, 'z':5, 'u':6, 'v':7, 'w':8},rel=1e-8, abs=0)
 
 def test_get_events():
     ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotion()), FakeFlowField(), FakeLiquid(), FakeGas())
@@ -240,7 +240,7 @@ def test_get_event_handlers():
     event_handlers = ode_system.get_event_handlers()
     assert len(event_handlers) == len(ode_system.get_events()) == 4
     state_fin = np.array([0.5,1,2,3,4,5,6,7,8.])
-    parcel_state_fin = ParcelState(t=9., model_keys=('fake',), n_drops=5., m_tot=0., T=2., x=3., y=4., z=5., u=6., v=7., w=8.)
+    parcel_state_fin = ParcelState(t=9., module_keys=('fake',), n_drops=5., m_tot=0., T=2., x=3., y=4., z=5., u=6., v=7., w=8.)
     assert event_handlers[0](9., state_fin, parcel_state_fin) == (replace(parcel_state_fin, m_tot=2., T=1.),)
     assert event_handlers[1](9., state_fin, parcel_state_fin) == ()
     assert event_handlers[2](9., state_fin, parcel_state_fin) == (replace(parcel_state_fin, x=8.),)
@@ -290,7 +290,7 @@ class InitialStateMisMatchSize:
 def test_initial_state_length_error():
     ode_system = ODESystem((InitialStateMisMatchSize(),), FakeFlowField(), FakeLiquid(), FakeGas())
     with pytest.raises(ValueError, match='initial state'):
-        ode_system.get_initial_state(ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+        ode_system.get_initial_state(ParcelState(t=1., module_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
 
 class RatesOfChangeMisMatchSize:
     state_names = HEATEVAP_STATE_NAMES
@@ -303,7 +303,7 @@ class RatesOfChangeMisMatchSize:
 def test_rates_length_error():
     ode_system = ODESystem((RatesOfChangeMisMatchSize(),), FakeFlowField(), FakeLiquid(), FakeGas())
     with pytest.raises(ValueError, match='rates of change'):
-        ode_system.get_rates_of_change(1.0, np.array([0., 2., 2.]), ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+        ode_system.get_rates_of_change(1.0, np.array([0., 2., 2.]), ParcelState(t=1., module_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
 
 class FakeMotionOverWriteMTOT:
     state_names = MOTION_STATE_NAMES
@@ -316,7 +316,7 @@ class FakeMotionOverWriteMTOT:
 def test_top_level_overlap_error():
     ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotionOverWriteMTOT()), FakeFlowField(), FakeLiquid(), FakeGas())
     with pytest.raises(ValueError, match='repeated'):
-        ode_system.get_top_level_state(1.,np.array([0,1,2,3,4,5,6,7,8.]), ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+        ode_system.get_top_level_state(1.,np.array([0,1,2,3,4,5,6,7,8.]), ParcelState(t=1., module_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
 
 class FakeMotionTypo:
     state_names = MOTION_STATE_NAMES
@@ -327,7 +327,7 @@ class FakeMotionTypo:
 def test_top_level_unknown_field_error():
     ode_system = ODESystem((FakeHeatingAndEvaporation(), FakeMotionTypo()), FakeFlowField(), FakeLiquid(), FakeGas())
     with pytest.raises(TypeError, match='mtot'):
-        ode_system.get_top_level_state(1., np.array([0,1,2,3,4,5,6,7,8.]), ParcelState(t=1., model_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
+        ode_system.get_top_level_state(1., np.array([0,1,2,3,4,5,6,7,8.]), ParcelState(t=1., module_keys=(), n_drops=1., m_tot=0.,T=2., x=3., y=4., z=5., u=6., v=7., w=8.))
 
 class HandlerCountMismatch:
     state_names = MOTION_STATE_NAMES
