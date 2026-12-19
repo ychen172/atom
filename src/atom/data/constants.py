@@ -53,3 +53,6 @@ def get_atol_sol(state_map: dict[str, int]) -> tuple[float, ...]:
         else:
             raise KeyError(f"no absolute tolerance reference for state '{state_name}'; add it to ATOL_SOL_DICT")
     return tuple(atol_sol)
+
+#### Integration used parameters
+MAX_DDT_CALLS = 1e5

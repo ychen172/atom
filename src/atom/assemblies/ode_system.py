@@ -2,8 +2,9 @@
 Top-level ODE system to be intergrated over time
 """
 
-from atom.data.constants import STATE_MTOT, state_T_build, STATE_X, STATE_Y, STATE_Z, STATE_U, STATE_V, STATE_W, FILM_FRAC_VALUE_MATCH
+from atom.data.constants import STATE_MTOT, state_T_build, STATE_X, STATE_Y, STATE_Z, STATE_U, STATE_V, STATE_W, FILM_FRAC_VALUE_MATCH, MAX_DDT_CALLS
 from atom.data.data_group import DropletState, RHSContext, ParcelState
+from atom.data.error_handle import SegmentIntegrationError
 from atom.providers.flow_field import FlowFieldBase
 from atom.providers.cool_prop_liquid import CoolPropLiquid
 from atom.providers.cantera_gas import CanteraGas
@@ -32,6 +33,7 @@ class ODESystem:
         - film_fracs: tuple[str, ...]: union of film fractions needed by all modules used. Default to empty.
         - mass_frac_lst: tuple[float, ...] droplet shells' mass fractions from inside out. Default to None for uniform droplet.
         - T_indices: np.ndarray[intp]: indices of temperature shell layers from inside out. Empty for mass_frac_lst is None. If defined must match with the temperature attributes in the solution state.
+        - count_calls: int: number of calls already done to rates of change to avoid stuck integration. Reset by driver.
         
     Modules requirements:
         - state_names: required: tuple[str, ...]
@@ -119,6 +121,9 @@ class ODESystem:
         if self.mass_frac_lst is None: # T index list also empty for this case
             warnings.warn('No droplet shell mass fraction provided. Temperature read from top-level state directly for an uniform droplet by default.', stacklevel=2)
 
+        #### Integration counter to catch integration got stuck
+        self.count_calls = 0 #Reset this by driver before and after lsoda call
+
     def get_context(self, t: float, state: np.ndarray, parcel_state_def: ParcelState) -> RHSContext:
         """
         For each rhs call, create the solution context
@@ -199,6 +204,11 @@ class ODESystem:
         Outputs:
             - rates_of_change: time rates of change matching the state vector. Same order and size.
         """
+        #### Update call counts
+        self.count_calls += 1
+        if self.count_calls > MAX_DDT_CALLS:
+            raise SegmentIntegrationError(f'RHS call cap MAX_DDT_CALLS = {MAX_DDT_CALLS} exceeded (integration stuck) at t = {t}. Starting parcel: {parcel_state_def}' , parcel_state_def)
+
         #### Get context
         rhs_context = self.get_context(t, state, parcel_state_def) #RHSContext
 
