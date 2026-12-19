@@ -2,6 +2,7 @@
 
 import CoolProp as cpr
 from atom.data.data_group import LiquidState, SaturaState
+from atom.providers.cantera_gas import CanteraGas
 from atom.data.constants import T_H_DATUM, P_H_DATUM
 
 class CoolPropLiquid:
@@ -16,36 +17,42 @@ class CoolPropLiquid:
 
     STATE_EQ_MODEL = 'HEOS'
 
-    def __init__(self,fuel_type):
-        """
-        Create abstract state
-            fuel_type: str: single component, Ex: 'n-Dodecane', 'Ethanol'
-        """
-        self.fuel_type = fuel_type
-        self.liq = cpr.AbstractState(self.STATE_EQ_MODEL,fuel_type)
-
-    @classmethod
-    def construct_with_ctg_datum(cls, fuel_type, ctg):
+    def __init__(self, fuel_type: str, ctg: CanteraGas):
         """
         Create current class instance with the abstract state sharing the same h and s datums as cantera gas
-            - Change coolProp's datum for the whole process
+            - Change CoolProp's datum of this fluid for the whole process
             - Leave ctg.gas at the datum state
+
         Inputs:
             - fuel_type: str: single component, Ex: 'n-Dodecane', 'Ethanol'
             - ctg: CanteraGas: use to generate datums h and s only
-        
-        Output:
-            - cpl: CoolPropLiquid instance: with corrected abstract state for cool prop
         """
         # Set the common datum
         ctg.gas.TPY = T_H_DATUM, P_H_DATUM, ctg.Y_pure_fuel
         cpr.CoolProp.set_reference_state(fuel_type, ctg.gas.T, ctg.gas.density_mole*1e3, ctg.gas.enthalpy_mole/1e3, ctg.gas.entropy_mole/1e3)
-        # Initialize instance
-        cpl = cls(fuel_type)
+        # Initialize abstract state
+        self.fuel_type = fuel_type
+        self.liq = cpr.AbstractState(self.STATE_EQ_MODEL,fuel_type)
         # Double check the datum is actually gas
-        cpl.liq.update(cpr.PT_INPUTS, P_H_DATUM, T_H_DATUM)
-        if cpl.liq.phase() != cpr.iphase_gas:
-            raise ValueError(f'T_H_DATUM={T_H_DATUM} K P_H_DATUM={P_H_DATUM} Pa -> phase: {cpl.liq.phase()}')
+        self.liq.update(cpr.PT_INPUTS, P_H_DATUM, T_H_DATUM)
+        if self.liq.phase() != cpr.iphase_gas:
+            raise ValueError(f'T_H_DATUM={T_H_DATUM} K P_H_DATUM={P_H_DATUM} Pa -> phase: {self.liq.phase()}')
+
+    @classmethod
+    def construct_without_ctg_datum(cls, fuel_type: str):
+        """
+        Create abstract state directly without matching enthalpy datum with cantera gas object
+            - CoolProp's reference state is process-wide per fluid: If the cpr datum were previously set, then the current construction will use that datum too.
+
+        Inputs:
+            - fuel_type: str: single component, Ex: 'n-Dodecane', 'Ethanol'
+
+        Outputs:
+            - cpl: CoolPropLiquid instance
+        """
+        cpl = cls.__new__(cls) # Skips __init__ (which always sets the datum)
+        cpl.fuel_type = fuel_type
+        cpl.liq = cpr.AbstractState(cpl.STATE_EQ_MODEL,fuel_type)
         return cpl
 
     def liquid_update(self, T, P):

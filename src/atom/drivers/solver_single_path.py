@@ -30,8 +30,8 @@ class SolverSinglePath:
         """
 
         #### Initialize providers
-        self.cpl = CoolPropLiquid(fuel_type_cpl)
         self.ctg = CanteraGas(reac_mech_ctg, X_pure_fuel_ctg, X_pure_oxid_ctg)
+        self.cpl = CoolPropLiquid(fuel_type_cpl, self.ctg) # match the liquid enthalpy datum with ctg
         # Optional flow field initialization
         if (flow_field_key is not None) and (flow_field_args is not None):
             self.setup_flow(flow_field_key=flow_field_key, flow_field_args=flow_field_args) # construct a flow field provider

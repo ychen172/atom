@@ -54,7 +54,7 @@ SATURA_REF_NIST = {
 
 @pytest.fixture(scope='module')
 def cpl():
-    return CoolPropLiquid(FLUID)
+    return CoolPropLiquid.construct_without_ctg_datum(FLUID)
 
 def test_liquid_state(cpl):
     assert asdict(cpl.liquid_update(T,P)) == pytest.approx(LIQUID_REF, rel=1e-6)
@@ -94,7 +94,7 @@ def ctg():
 
 @pytest.fixture(scope='module')
 def cpl_datum(ctg):
-    yield CoolPropLiquid.construct_with_ctg_datum(FLUID,ctg)
+    yield CoolPropLiquid(FLUID,ctg)
     # Return the constructed cpl but pass here so that after all the cpl_datum's tests, original class datum can be reset
     cpr.CoolProp.set_reference_state(FLUID,'DEF')
 
@@ -131,4 +131,4 @@ def test_datum_not_gas_raises(cpl_datum, ctg, monkeypatch):
     """
     monkeypatch.setattr('atom.providers.cool_prop_liquid.P_H_DATUM', 101325.) #Temporarily change the P_H_DATUM cool_prop_liquid see for this scope, and return back to old value when this test is over
     with pytest.raises(ValueError, match='phase'):
-        CoolPropLiquid.construct_with_ctg_datum(FLUID,ctg)
+        CoolPropLiquid(FLUID,ctg)

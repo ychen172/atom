@@ -79,7 +79,7 @@ RHS_CONTEXT = RHSContext(t=0.,
 
 @pytest.fixture(scope='module')
 def cpl():
-    return CoolPropLiquid(FLUID)
+    return CoolPropLiquid.construct_without_ctg_datum(FLUID)
 
 MIN_DROPLET_MASS_THRESHOLD = 10.0
 @pytest.fixture(scope='module')

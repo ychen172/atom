@@ -21,7 +21,7 @@ class ODESystem:
         - At least one module is needed
         - Only one module is allowed to define mass_frac_lst
         - Ensure that each top-level state attribute can only be regenerated from one module
-        - cpl must be constructed with construct_with_ctg_datum from the same ctg to ensure passing of vapor to gas enthalpy
+        - cpl must be constructed from the same ctg to ensure passing of vapor to gas enthalpy
 
     Attributes:
         - flow_field: FlowField instance to allow sampling of flow state
@@ -55,7 +55,7 @@ class ODESystem:
             - modules: The modules needed for the current ode solution
             - flow_field: provides flow state sampling at a given location and time
             - cpl, ctg: provide liquid and gas property data
-            - cpl: must be constructed with construct_with_ctg_datum from the same ctg to ensure passing of vapor to gas enthalpy
+            - cpl: must be constructed from the same ctg to ensure passing of vapor to gas enthalpy
         """
         #### Collect providers
         self.flow_field = flow_field # Allow runtime sampling of flow state around the droplet
