@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import math as mh
+import numpy as np
 
 @dataclass(frozen=True)
 class LiquidState:
@@ -133,3 +134,19 @@ class ParcelState:
     u: float #[m/s] droplet velocity
     v: float #[m/s]
     w: float #[m/s]
+
+@dataclass(frozen=True)
+class SegmentLog:
+    """
+    Solution log for each segment
+        - include a starting and an ending parcel state
+        - the evolution of module-layout-specific solutions state
+    """
+    t: np.ndarray #[s] simulation time stamps
+    y: np.ndarray # solution states
+    parcel_start: ParcelState # starting parcel state
+    parcel_end: ParcelState # ending parcel state
+
+    def __post_init__(self):
+        self.t.flags.writeable = False
+        self.y.flags.writeable = False
