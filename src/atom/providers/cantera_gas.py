@@ -22,11 +22,13 @@ class CanteraGas:
     THERMO = 'ideal-gas'
 
     #### Construct simplified cantera gas solution
-    def __init__(self,reac_mech,X_pure_fuel,X_pure_oxid):
+    def __init__(self, reac_mech: str, X_pure_fuel: str|np.ndarray, X_pure_oxid: str|np.ndarray):
         """
             Construct simplified cantera gas solution
-            - reac_mech: full reaction mechanism yaml file, can contain extra species to be reduced
-            - X_pure_fuel,X_pure_oxid: str: pure fuel and oxidizer mole fraction
+
+            Inputs:
+                - reac_mech: full reaction mechanism yaml file, can contain extra species to be reduced
+                - X_pure_fuel,X_pure_oxid: str: pure fuel and oxidizer mole fraction
         """
         #### Extract nontrivial species
         gas = ct.Solution(reac_mech)
