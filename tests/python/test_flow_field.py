@@ -26,4 +26,4 @@ def test_base_constant_flow_state(t, x, y, z):
     """
     Base class returns the same constant flow state at any time and location
     """
-    assert FlowFieldBase(FLOW_STATE).get_flow_state(t, x, y, z) == FLOW_STATE
+    assert FlowFieldBase(constant_flow_state=FLOW_STATE).get_flow_state(t, x, y, z) == FLOW_STATE

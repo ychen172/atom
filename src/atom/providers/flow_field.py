@@ -13,13 +13,13 @@ class FlowFieldBase:
         - flow_state: specifically for base class. A constant flow field.
     """
 
-    def __init__(self, constant_flow_state: FlowState):
+    def __init__(self, *, constant_flow_state: FlowState):
         """
         Setup flow field data for later sampling
             - Base class utilizes a constant flow field
         
         Inputs:
-            - constant_flow_state: constant flow state to be returned by sampling
+            - constant_flow_state: *: constant flow state to be returned by sampling
         """
         self.flow_state = constant_flow_state
 
