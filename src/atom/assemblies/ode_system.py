@@ -8,7 +8,7 @@ from atom.data.error_handle import SegmentIntegrationError
 from atom.providers.flow_field import FlowFieldBase
 from atom.providers.cool_prop_liquid import CoolPropLiquid
 from atom.providers.cantera_gas import CanteraGas
-from atom.models.film_calculator import FilmCalculator
+from atom.providers.film_calculator import FilmCalculator
 import numpy as np
 import warnings
 from dataclasses import replace
